@@ -2,22 +2,25 @@
 if(typeof module!=='undefined'&&typeof require!=='undefined'&&typeof THEMES==='undefined'){Object.assign(globalThis,require('./contenu.js'));}
 
 const STAT_MAX=9,MAX_JOUEURS=10,ALLIANCE_MAX=3,FERMETURE_DEBUT=5,FINALE=11,COLIS_ELIMINE=2,BUDGET_MJ=5;
-const ROLES=['arme','defense','anti_cata','anti_global','soin'];
-const COLIS=['soin','arme','defense','protection'];
+const ROLES=['arme','defense','anti_cata','anti_global','soin','vivres'];
+const COLIS=['soin','vivres','arme','defense','protection'];
 const ETAPES=['appel','defile','entr1','entr2','evaluation','interview1','interview2'];
 const COULEURS=['#ff7a45','#4cc9f0','#f9c74f','#90be6d','#f28482','#b79cff','#43d9ad','#ffd6a5','#e56bff','#9bb1ff'];
 const COULEURS_ALLIANCE=['#ffd166','#06d6a0','#ef476f','#118ab2','#c77dff'];
 
 const th=S=>THEMES[S.theme]||THEMES.massif;
-const lieuDe=(S,id)=>{const L=th(S).lieux[id];return L?Object.assign({id},DISPOSITION[id],L):null;};
-const lieuNom=(S,id)=>(th(S).lieux[id]||{nom:id}).nom;
-const voisins=id=>CHEMINS.filter(c=>c.includes(id)).map(c=>c[0]===id?c[1]:c[0]);
+const lieuDe=(S,id)=>{const L=S.monde&&S.monde.lieux[id];return L?Object.assign({id},L):null;};
+const lieuNom=(S,id)=>((S.monde&&S.monde.lieux[id])||{nom:id}).nom;
+// Les chemins vers un lieu secret ([hote, secret, secret]) n'existent que pour qui le connaît (ou s'y trouve déjà)
+const voisins=(S,id,j)=>(S.monde?S.monde.chemins:[]).filter(c=>(c[0]===id||c[1]===id)&&(!c[2]||(j&&(j.secrets.includes(c[2])||j.zone===c[2])))).map(c=>c[0]===id?c[1]:c[0]);
 const ouvert=(S,id)=>!S.fermees.includes(id);
-const accessibles=(S,j)=>[j.zone].concat(voisins(j.zone)).filter(z=>ouvert(S,z));
+const accessibles=(S,j)=>[j.zone].concat(voisins(S,j.zone,j)).filter(z=>ouvert(S,z));
+const lieuxPublics=S=>Object.keys(S.monde.lieux).filter(z=>!S.monde.lieux[z].secret);
+const aTag=(S,id,t)=>{const L=S.monde&&S.monde.lieux[id];return!!L&&L.tags.includes(t);};
 const nomStat=k=>(STATS.find(s=>s[0]===k)||[k,'',k])[2];
 const objetNom=(S,role)=>th(S).objets[role]||role;
 const liste=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' et '+n[n.length-1];
-const pvMaxDe=j=>3+Math.floor(j.stats.endurance/3);
+const pvMaxDe=j=>3+Math.floor(j.stats.endurance/4);
 const etoiles=j=>Math.max(0,Math.min(5,Math.ceil((j.pop||0)/3)));
 const allies=(a,b)=>!!a.alliance&&a.alliance===b.alliance&&a.id!==b.id;
 const membres=(S,aid)=>S.joueurs.filter(j=>j.vivant&&j.alliance===aid);
@@ -27,29 +30,72 @@ const pioche=(r,t)=>t[Math.floor(r()*t.length)];
 function melange(r,t){t=t.slice();for(let i=t.length-1;i>0;i--){const k=Math.floor(r()*(i+1));[t[i],t[k]]=[t[k],t[i]];}return t;}
 function piochePoids(r,t){let x=r()*t.reduce((a,b)=>a+b.poids,0);for(const e of t){if((x-=e.poids)<0)return e;}return t[t.length-1];}
 
+/* ---------- Carte procédurale ---------- */
+function segX(p1,p2,p3,p4){const o=(a,b,c)=>Math.sign((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x));return o(p1,p2,p3)!==o(p1,p2,p4)&&o(p3,p4,p1)!==o(p3,p4,p2);}
+function genererMonde(theme,r){
+  const T=THEMES[theme]||THEMES.massif;
+  const pool=Object.keys(T.lieux).filter(k=>k!=='centre').map(k=>T.lieux[k]).concat(T.extra||[]);
+  const pris=[],prend=f=>{const c=melange(r,pool.filter(l=>!pris.includes(l)&&f(l)));if(c.length)pris.push(c[0]);};
+  [['abri'],['cata'],['cata'],['eau'],['eau'],['cache'],['haut']].forEach(([t])=>prend(l=>l.tags.includes(t)));
+  melange(r,pool.filter(l=>!pris.includes(l))).slice(0,13-pris.length).forEach(l=>pris.push(l));
+  const cx=72+r()*16,cy=44+r()*12,pts=[{x:cx,y:cy}],pos=[],choisis=melange(r,pris);
+  for(const l of choisis){
+    let ok=null;
+    for(let t=0;t<500&&!ok;t++){const x=12+r()*136,y=10+r()*80,dm=t>300?18:24;if(pts.every(p=>Math.hypot(p.x-x,p.y-y)>=dm))ok={x,y};}
+    if(!ok)ok={x:12+r()*136,y:10+r()*80};pts.push(ok);pos.push(ok);
+  }
+  const arr=v=>Math.round(v*10)/10;
+  const lieux={centre:Object.assign({},T.lieux.centre,{tags:T.lieux.centre.tags.slice(),x:arr(cx),y:arr(cy),secteur:'centre'})};
+  choisis.forEach((l,i)=>{const p=pos[i],a=Math.atan2(p.y-cy,p.x-cx)*180/Math.PI;
+    const sect=a>=-135&&a<-45?'nord':a>=-45&&a<45?'est':a>=45&&a<135?'sud':'ouest';
+    lieux['l'+(i+1)]=Object.assign({},l,{tags:l.tags.slice(),x:arr(p.x),y:arr(p.y),secteur:sect});});
+  const ids=Object.keys(lieux),P=id=>lieux[id],d=(a,b)=>Math.hypot(P(a).x-P(b).x,P(a).y-P(b).y);
+  const toutes=[];for(let i=0;i<ids.length;i++)for(let k=i+1;k<ids.length;k++)toutes.push([ids[i],ids[k],d(ids[i],ids[k])]);
+  toutes.sort((a,b)=>a[2]-b[2]);
+  const parent={};ids.forEach(i=>parent[i]=i);const racine=x=>parent[x]===x?x:(parent[x]=racine(parent[x]));
+  const chemins=[],existe=(a,b)=>chemins.some(c=>(c[0]===a&&c[1]===b)||(c[0]===b&&c[1]===a));
+  const croise=(a,b)=>chemins.some(([c,e])=>![a,b].includes(c)&&![a,b].includes(e)&&segX(P(a),P(b),P(c),P(e)));
+  const deg=id=>chemins.filter(c=>c[0]===id||c[1]===id).length,max=x=>x==='centre'?5:3;
+  toutes.forEach(([a,b])=>{if(racine(a)!==racine(b)){parent[racine(a)]=racine(b);chemins.push([a,b]);}});
+  toutes.forEach(([a,b,l])=>{if(existe(a,b)||l>50||deg(a)>=max(a)||deg(b)>=max(b)||croise(a,b))return;if(deg(a)<2||deg(b)<2||a==='centre'||b==='centre'||r()<.3)chemins.push([a,b]);});
+  toutes.filter(t=>t[0]==='centre'||t[1]==='centre').forEach(([a,b])=>{if(deg('centre')<3&&!existe(a,b)&&!croise(a,b))chemins.push([a,b]);});
+  const fermeture=ids.filter(i=>i!=='centre').sort((a,b)=>d(b,'centre')-d(a,'centre')).slice(0,6);
+  melange(r,T.secrets||[]).slice(0,2).forEach((sec,i)=>{
+    const hote=pioche(r,ids.filter(x=>x!=='centre')),h=P(hote),ang=Math.atan2(h.y-cy,h.x-cx)+(r()-.5);
+    const id='s'+(i+1);
+    lieux[id]={nom:sec.nom,amb:sec.amb,indice:sec.indice,tags:['cache'],butin:.9,x:arr(Math.max(6,Math.min(154,h.x+Math.cos(ang)*11))),y:arr(Math.max(6,Math.min(94,h.y+Math.sin(ang)*11))),secteur:h.secteur,secret:true,hote};
+    chemins.push([hote,id,id]);
+  });
+  return{theme:T.id,lieux,chemins,fermeture};
+}
+
 /* ---------- Textes ---------- */
 function remplir(S,txt){
   if(!txt)return txt;const T=th(S);
   const v={centre:lieuNom(S,'centre'),district:T.district.toLowerCase(),presentateur:T.presentateur,juges:T.juges,appel:T.appel,char:T.char,gong:T.gong,
     cata:T.ev.cata.nom,cata_desc:T.ev.cata.desc,global:T.ev.global.nom,global_desc:T.ev.global.desc,betes:T.ev.betes.nom,betes_desc:T.ev.betes.desc,largage:T.ev.largage.nom};
-  Object.assign(v,T.mots,T.objets);
+  Object.assign(v,T.mots,T.objets);v.indice=v.indice||'une marque étrange';
   const s=txt.replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m);
   return s.charAt(0).toUpperCase()+s.slice(1);
 }
 function annoncer(S,txt){S.fil.unshift({txt,m:S.manche});S.fil.length=Math.min(S.fil.length,14);}
 
 /* ---------- Chances ---------- */
-const chanceTest=(j,t)=>{const v=j.stats[t.stat]+(t.savoir&&j.savoirs.includes(t.savoir)?3:0);return Math.max(0,Math.min(6,7-(t.diff-v)))/6;};
+const chanceTest=(j,t,S,inst)=>{
+  let v=j.stats[t.stat]+(t.savoir&&j.savoirs.includes(t.savoir)?3:0);
+  if(S&&j.trait==='vertige'&&aTag(S,j.zone,'haut'))v-=2;
+  if(j.trait==='frileux'&&inst&&['cata','global','nuit'].includes(inst.cle))v-=2;
+  return Math.max(0,Math.min(6,7-(t.diff-v)))/6;};
 const chanceButin=(S,j)=>Math.min(.95,(lieuDe(S,j.zone)||{butin:.3}).butin+.03*j.stats.endurance);
 const motRisque=p=>p>=.8?'sûr':p>=.5?'risqué':'très risqué';
 const motButin=p=>p>=.6?'bonne chance':p>=.4?'chance moyenne':'peu de chance';
 function pDuel(att,def){let n=0;for(let a=1;a<=6;a++)for(let d=1;d<=6;d++)if(att+a>def+d)n++;return n/36;}
 const chanceTouche=(a,b)=>pDuel(a.stats.force+(a.objets.includes('arme')?1:0),b.stats.agilite+(b.objets.includes('defense')?2:0));
-const chanceCache=(S,j)=>Math.min(.9,.3+.1*j.stats.discretion+((lieuDe(S,j.zone)||{tags:[]}).tags.includes('cache')?.2:0)+(j.savoirs.includes('camouflage')?.1:0));
+const chanceCache=(S,j)=>Math.min(.92,.3+.1*j.stats.discretion+(aTag(S,j.zone,'cache')?.2:0)+(j.savoirs.includes('camouflage')?.1:0)+(S.nuit?.15:0));
 
 /* ---------- Joueurs ---------- */
-function etatInitial(salle){return{salle,theme:'massif',phase:'lobby',etape:null,manche:0,joueurs:[],fermees:[],fermeture:null,bulletin:null,fil:[],props:[],alliances:{},colisFile:[],budgetMj:BUDGET_MJ,ordreMorts:[],fin:0,defileIdx:0,applaudi:{},carte:null,fini:false,vainqueur:null,mj:false,seq:0,v:0,pieges:{},indices:[],scenes:{},paires:[],recits:[],recitsPre:[],frappe:false};}
-function nouveauJoueur(id,nom,i){return{id,nom,couleur:COULEURS[i%COULEURS.length],vivant:true,zone:'centre',objets:[],journal:[],kills:0,ennemis:[],alliance:null,pop:0,stats:{force:1,agilite:1,endurance:1,discretion:1,charisme:1},pv:3,pvMax:3,district:'',costume:'',note:null,tons:[],reponses:[],savoirs:[],colis:0,mortManche:0,dest:null,rep:null,cache:false,resultat:null,vus:null,recentes:[],defileTxt:'',gong:null,piegeTxt:''};}
+function etatInitial(salle){return{salle,theme:'massif',phase:'lobby',etape:null,manche:0,joueurs:[],fermees:[],fermeture:null,bulletin:null,fil:[],props:[],alliances:{},colisFile:[],budgetMj:BUDGET_MJ,ordreMorts:[],fin:0,defileIdx:0,applaudi:{},carte:null,fini:false,vainqueur:null,mj:false,seq:0,v:0,pieges:{},indices:[],scenes:{},paires:[],recits:[],recitsPre:[],frappe:false,monde:null,nuit:false,paris:{},canons:{},scoresParis:{}};}
+function nouveauJoueur(id,nom,i){return{id,nom,couleur:COULEURS[i%COULEURS.length],vivant:true,zone:'centre',objets:[],journal:[],kills:0,ennemis:[],alliance:null,pop:0,stats:{force:1,agilite:1,endurance:1,discretion:1,charisme:1},pv:3,pvMax:3,district:'',costume:'',note:null,tons:[],reponses:[],savoirs:[],colis:0,mortManche:0,dest:null,rep:null,cache:false,resultat:null,vus:null,recentes:[],defileTxt:'',gong:null,piegeTxt:'',archetype:null,trait:null,specialite:'',faim:6,soif:6,secrets:[],chanceUsee:false};}
 function ajouterJoueur(S,id,nom){
   nom=String(nom||'').trim().slice(0,16);
   if(!id||!nom)return false;
@@ -68,20 +114,25 @@ function changerStat(S,j,k,d,raison){
 function moisson(S,r){
   const T=th(S),dist=melange(r,T.districts),cos=melange(r,T.costumes);
   S.joueurs.forEach((j,i)=>{
-    const s={force:1,agilite:1,endurance:1,discretion:1,charisme:1},k=Object.keys(s);let n=8;
-    while(n>0){const c=k[Math.floor(r()*k.length)];if(s[c]<5){s[c]++;n--;}}
-    Object.assign(j,nouveauJoueur(j.id,j.nom,i),{stats:s,district:dist[i%dist.length],costume:cos[i%cos.length],pop:s.charisme});
-    j.pvMax=pvMaxDe(j);j.pv=j.pvMax;
+    const arch=pioche(r,ARCHETYPES),s=Object.assign({},arch.stats),k=Object.keys(s);
+    for(let n=0;n<2;n++){const c=pioche(r,k);s[c]=Math.max(1,Math.min(8,s[c]+(r()<.5?-1:1)));}
+    const trait=pioche(r,TRAITS),district=dist[i%dist.length],spe=(T.specialites||{})[district];
+    Object.assign(j,nouveauJoueur(j.id,j.nom,i),{stats:s,district,costume:cos[i%cos.length],archetype:arch.id,trait:trait.id,specialite:spe?spe.txt:''});
+    if(spe&&spe.stat)j.stats[spe.stat]=Math.min(STAT_MAX,j.stats[spe.stat]+1);
+    if(spe&&spe.savoir)j.savoirs.push(spe.savoir);
+    j.pop=j.stats.charisme;j.pvMax=pvMaxDe(j);j.pv=j.pvMax;
   });
+  if(!S.monde||S.monde.theme!==T.id)S.monde=genererMonde(T.id,r);
   S.phase='moisson';
   return[{ico:'🎟️',titre:'La Moisson',texte:S.joueurs.length+' noms tirés au sort pour '+T.titre+'.',duree:4500}]
-    .concat(S.joueurs.map(j=>({ico:'🎟️',titre:j.nom,texte:T.district+' : '+j.district+'.   '+STATS.map(s=>s[1]+' '+j.stats[s[0]]).join('   '),duree:4000})));
+    .concat(S.joueurs.map(j=>{const a=ARCHETYPES.find(x=>x.id===j.archetype),t=TRAITS.find(x=>x.id===j.trait);
+      return{ico:'🎟️',titre:j.nom+' — '+a.nom,texte:T.district+' : '+j.district+'.   '+STATS.map(s=>s[1]+' '+j.stats[s[0]]).join('   ')+'   ·   Trait : '+t.nom,duree:4600};}));
 }
 
 /* ---------- Scènes : instanciation ---------- */
 function etiquette(S,j,o){
   const p=[];let dispo=true;
-  if(o.test){const c=chanceTest(j,o.test);p.push(nomStat(o.test.stat)+' · '+motRisque(c));if(o.test.savoir)p.push(j.savoirs.includes(o.test.savoir)?'✓ tu sais '+SAVOIRS[o.test.savoir]:'plus facile si tu sais '+SAVOIRS[o.test.savoir]);}
+  if(o.test){const c=chanceTest(j,o.test,S,o.__inst);p.push(nomStat(o.test.stat)+' · '+motRisque(c));if(o.test.savoir)p.push(j.savoirs.includes(o.test.savoir)?'✓ tu sais '+SAVOIRS[o.test.savoir]:'plus facile si tu sais '+SAVOIRS[o.test.savoir]);}
   if(o.butin)p.push(motButin(chanceButin(S,j)));
   if(o.requiert&&!j.objets.includes(o.requiert)){dispo=false;p.push('il te faut '+objetNom(S,o.requiert));}
   if(o.tag)p.push(remplir(S,o.tag));
@@ -89,7 +140,7 @@ function etiquette(S,j,o){
   return{tag:p.join(' · '),dispo};
 }
 function instancier(S,j,tpl,meta){
-  meta=meta||{};const opts=meta.options||tpl.options;
+  meta=meta||{};const opts=(meta.options||tpl.options).map(o=>Object.assign({},o,{__inst:{cle:tpl.cle}}));
   const inst=Object.assign({cle:tpl.cle,type:'solo',titre:remplir(S,tpl.titre),lieu:'',texte:remplir(S,tpl.texte)},meta);
   inst.options=opts.map(o=>{const e=etiquette(S,j,o);return{id:o.id,txt:remplir(S,o.txt),tag:e.tag,dispo:e.dispo};});
   return inst;
@@ -123,17 +174,20 @@ function repondreScene(S,id,opt){
 }
 
 /* ---------- Effets ---------- */
-function tirerObjet(S,j,r){let roles=ROLES.filter(o=>o!=='soin'&&!j.objets.includes(o));if(j.pv<j.pvMax)roles.push('soin','soin');if(!roles.length)roles=['soin'];return pioche(r,roles);}
+function tirerObjet(S,j,r){let roles=ROLES.filter(o=>o!=='soin'&&o!=='vivres'&&!j.objets.includes(o));if(j.pv<j.pvMax)roles.push('soin','soin');if(j.faim<=3||j.soif<=3)roles.push('vivres','vivres');if(!roles.length)roles=['soin'];return pioche(r,roles);}
 function blesse(j,n,cause,tueur){if(!j.vivant||n<=0)return;if(j.avant==null)j.avant=j.pv;j.pv-=n;j.cause=cause;j.tueur=tueur||null;}
 function soigne(j,n){const g=Math.max(0,Math.min(j.pvMax-j.pv,n));j.pv+=g;return g;}
+function nourrir(j,faim,soif){j.faim=Math.min(6,j.faim+(faim||0));j.soif=Math.min(6,j.soif+(soif||0));}
 function donnerObjet(S,j,role,r,pub){
   if(role==='hasard')role=tirerObjet(S,j,r);
   if(role==='soin'){const g=soigne(j,1);pub.push('trouve '+objetNom(S,'soin')+(g?' (+1 PV)':''));return;}
+  if(role==='vivres'){nourrir(j,2,2);pub.push('trouve '+objetNom(S,'vivres'));return;}
   j.objets.push(role);pub.push('trouve '+objetNom(S,role));
 }
 function appliquer(S,j,e,r,ctx){
   const pub=[],T=th(S);ctx=ctx||{};
-  if(e.pv>0){const g=soigne(j,e.pv);if(g)pub.push('+'+g+' PV');}
+  if(e.pv>0){const g=soigne(j,e.pv+(S.nuit&&j.trait==='insomniaque'?1:0));if(g)pub.push('+'+g+' PV');}
+  if(e.boire||e.manger){nourrir(j,e.manger,e.boire);if(e.boire)pub.push('boit');if(e.manger)pub.push('mange');}
   if(e.pv<0){blesse(j,-e.pv,e.cause?T.ev[e.cause].cause:(ctx.cause||'blessé'));pub.push(e.pv+' PV');}
   if(e.stat)Object.entries(e.stat).forEach(([k,d])=>changerStat(S,j,k,d,ctx.raison||''));
   if(e.pop){j.pop=Math.max(0,j.pop+e.pop);if(Math.abs(e.pop)>=2)pub.push((e.pop>0?'+':'')+e.pop+' popularité');}
@@ -144,7 +198,8 @@ function appliquer(S,j,e,r,ctx){
   if(e.consomme){const k=j.objets.indexOf(e.consomme);if(k>=0)j.objets.splice(k,1);}
   if(e.piege)S.pieges[j.zone]=j.id;
   if(e.trace)S.indices.push({lieu:j.zone,m:S.manche});
-  if(e.revele){const l=[j.zone].concat(voisins(j.zone)).map(z=>({lieu:z,n:S.joueurs.filter(x=>x.vivant&&x.id!==j.id&&x.zone===z).length})).filter(x=>x.n);j.vus={m:S.manche,lieux:l};}
+  if(e.revele){const l=[j.zone].concat(voisins(S,j.zone)).map(z=>({lieu:z,n:S.joueurs.filter(x=>x.vivant&&x.id!==j.id&&x.zone===z).length})).filter(x=>x.n);j.vus={m:S.manche,lieux:l};}
+  if(e.secret||(e.secretChance&&r()<e.secretChance)){const c=Object.keys(S.monde.lieux).filter(z=>S.monde.lieux[z].secret&&!j.secrets.includes(z)&&ouvert(S,z));const z=ctx.secretCible&&c.includes(ctx.secretCible)?ctx.secretCible:pioche(r,c);if(z){j.secrets.push(z);j.journal.push({m:S.manche,txt:'Tu connais un lieu secret : '+lieuNom(S,z)});pub.push('découvre un lieu secret');ctx.decouverte=z;}}
   if(e.ton)j.tons.push(e.ton);
   if(e.gong)j.gong=e.gong;
   if(e.journal)j.journal.push({m:S.manche,txt:e.journal});
@@ -155,11 +210,14 @@ function jouerOption(S,j,inst,r,ctx){
   const opts=optionsDe(inst);let o=opts.find(o=>o.id===j.rep);
   const io=o&&inst.options.find(x=>x.id===o.id);
   if(!o||!io||!io.dispo)o=optionParDefaut(opts,inst);
-  const succes=o.test?r()<chanceTest(j,o.test):o.butin?r()<chanceButin(S,j):true;
+  let succes=o.test?r()<chanceTest(j,o.test,S,inst):o.butin?r()<chanceButin(S,j):true,chance='';
+  if(!succes&&j.trait==='chanceux'&&!j.chanceUsee&&(o.test||o.butin)){succes=true;j.chanceUsee=true;chance='Coup de chance ! ';}
   const e=succes?o.ok:(o.ko||{});
+  ctx=Object.assign({},ctx||{},{secretCible:inst.secretCible});
   const pub=appliquer(S,j,e,r,ctx);
-  const txt=remplir(S,e.txt||'');
+  const txt=chance+remplir(S,e.txt||'');
   j.resultat={titre:inst.titre,choix:remplir(S,o.txt),txt,effets:pub,manche:S.manche,auto:!j.rep};
+  if(ctx.decouverte){const L=S.monde.lieux[ctx.decouverte];j.resultat.txt+=' '+L.nom+' : accessible depuis '+lieuNom(S,L.hote)+'.';}
   if(j.vus&&j.vus.m===S.manche)j.resultat.vus=j.vus.lieux.map(x=>lieuNom(S,x.lieu)+(x.n>1?' ('+x.n+')':''));
   return{o,succes,e,pub,txt};
 }
@@ -255,6 +313,7 @@ function envoyerColis(S,de,cible,type){
 }
 function livrer(S,r,j,type){
   if(type==='soin'){const g=soigne(j,2);return g?'+'+g+' PV':'des soins (déjà en forme)';}
+  if(type==='vivres'){nourrir(j,3,3);return objetNom(S,'vivres');}
   const role=type==='protection'?pioche(r,['anti_cata','anti_global']):type;j.objets.push(role);return objetNom(S,role);
 }
 
@@ -262,8 +321,8 @@ function livrer(S,r,j,type){
 function tirerBulletin(S,r){
   if(S.manche===1)return{type:'bain',p:1};
   if(S.manche>=FINALE)return{type:'finale',p:1};
-  const T=th(S),ouv=Object.keys(T.lieux).filter(z=>ouvert(S,z)),cata=ouv.filter(z=>T.lieux[z].tags.includes('cata'));
-  const t=[['calme',1],['global',1.2],['betes',1.6],['largage',1.6]];if(cata.length)t.push(['cata',2]);
+  const ouv=lieuxPublics(S).filter(z=>ouvert(S,z)),cata=ouv.filter(z=>aTag(S,z,'cata'));
+  const t=[['calme',1],['global',1.2],['betes',S.nuit?3.2:1.6],['largage',1.6]];if(cata.length)t.push(['cata',2]);
   let x=r()*t.reduce((a,b)=>a+b[1],0),type='calme';for(const [k,w] of t){if((x-=w)<0){type=k;break;}}
   if(type==='cata')return{type,zones:cata,p:.75};
   if(type==='betes')return{type,zone:pioche(r,ouv.filter(z=>z!=='centre')),p:.8};
@@ -277,7 +336,7 @@ function texteBulletin(S,b){
     case'bain':return T.gong+' Foncer ou fuir ?';
     case'calme':return'Rien d’annoncé. Calme trompeur.';
     case'cata':return T.ev.cata.nom+' probable'+sur+' : '+liste(b.zones.map(z=>lieuNom(S,z)))+'. Protection : '+o('anti_cata')+'.';
-    case'global':return T.ev.global.nom+' annoncée'+sur+' partout sauf '+liste(Object.keys(T.lieux).filter(z=>T.lieux[z].tags.includes('abri')).map(z=>lieuNom(S,z)))+'. Protection : '+o('anti_global')+'.';
+    case'global':return T.ev.global.nom+' annoncée'+sur+' partout sauf '+liste(lieuxPublics(S).filter(z=>aTag(S,z,'abri')).map(z=>lieuNom(S,z)))+'. Protection : '+o('anti_global')+'.';
     case'betes':return T.ev.betes.nom+' signalée'+sur+' : '+lieuNom(S,b.zone)+'.';
     case'largage':return T.ev.largage.nom+' prévu sur : '+lieuNom(S,b.zone)+'.';
     case'finale':return T.ev.finale.nom+'. '+T.pousse+' Tout le monde perd des PV à chaque manche.';
@@ -288,7 +347,9 @@ function debutManche(S,r){
   S.manche++;S.props=[];S.scenes={};S.paires=[];S.recits=[];S.recitsPre=[];
   S.joueurs.forEach(j=>{j.dest=null;j.rep=null;j.cache=false;});
   S.indices=S.indices.filter(i=>i.m>=S.manche-1);
-  const k=S.manche-FERMETURE_DEBUT;S.fermeture=(k>=0&&k<FERMETURE_ORDRE.length&&ouvert(S,FERMETURE_ORDRE[k]))?FERMETURE_ORDRE[k]:null;
+  S.nuit=S.manche%2===0;
+  if(S.manche>=3)S.joueurs.filter(j=>j.vivant).forEach(j=>{j.soif=Math.max(0,j.soif-1);if(j.trait==='gourmand'||S.manche%2===1)j.faim=Math.max(0,j.faim-1);});
+  const F=S.monde.fermeture,k=S.manche-FERMETURE_DEBUT;S.fermeture=(k>=0&&k<F.length&&ouvert(S,F[k]))?F[k]:null;
   S.bulletin=tirerBulletin(S,r);
   const v=S.joueurs.filter(j=>j.vivant);
   if(v.length>1&&v[0].alliance&&v.every(j=>j.alliance===v[0].alliance)){v.forEach(j=>j.alliance=null);annoncer(S,'💔 Il ne peut y avoir qu’un vainqueur : l’alliance vole en éclats.');}
@@ -296,7 +357,7 @@ function debutManche(S,r){
     S.phase='scene';S.frappe=false;
     v.forEach(j=>{j.zone='centre';S.scenes[j.id]=instancier(S,j,Object.assign({cle:'gong'},SCENES_PRE.gong),{type:'gong',lieu:SCENES_PRE.gong.lieu});});
   }else if(S.manche>=FINALE){
-    Object.keys(th(S).lieux).filter(z=>z!=='centre'&&ouvert(S,z)).forEach(z=>S.fermees.push(z));
+    Object.keys(S.monde.lieux).filter(z=>z!=='centre'&&ouvert(S,z)).forEach(z=>S.fermees.push(z));
     S.fermeture=null;S.pieges={};
     v.forEach(j=>{j.zone='centre';});
     distribuerScenes(S,r);
@@ -319,6 +380,7 @@ function finDeplacement(S,r){
   distribuerScenes(S,r);
 }
 function texteRencontre(S,a,b){
+  if(S.nuit&&!allies(a,b))return'Dans le noir, une silhouette surgit à quelques mètres. Impossible de voir qui c\u2019est.'+(a.ennemis.includes(b.id)?' Cette façon de bouger te dit quelque chose…':'');
   if(allies(a,b))return'Tu retrouves '+b.nom+', ton allié. '+(b.pv<=2?b.nom+' est mal en point.':b.nom+' a l’air en forme.');
   const etat=b.pv<=2?b.nom+' boite et saigne.':b.objets.includes('arme')?b.nom+' tient '+objetNom(S,'arme')+'.':b.nom+' te fixe sans bouger.';
   const passe=a.ennemis.includes(b.id)?' Tu te souviens : '+b.nom+' t’a déjà attaqué.':'';
@@ -329,7 +391,7 @@ function distribuerScenes(S,r){
   S.frappe=r()<(b.p==null?1:b.p);
   S.scenes={};S.paires=[];
   const pris=new Set();
-  const enTete=j=>'ARÈNE · MANCHE '+S.manche+' · '+lieuNom(S,j.zone).toUpperCase();
+  const enTete=j=>'ARÈNE · '+(S.nuit?'NUIT':'JOUR')+' '+Math.ceil(S.manche/2)+' · '+lieuNom(S,j.zone).toUpperCase();
   const scene=(j,tpl,type)=>{S.scenes[j.id]=instancier(S,j,tpl,{type,lieu:enTete(j)});pris.add(j.id);};
   // 1. Événements localisés
   if(S.frappe&&b.type==='cata')v.filter(j=>b.zones.includes(j.zone)).forEach(j=>scene(j,Object.assign({cle:'cata'},SCENES_EVENT.cata),'event'));
@@ -340,7 +402,7 @@ function distribuerScenes(S,r){
     g=melange(r,g);
     for(let i=0;i+1<g.length;i+=2){
       const a=g[i],c=g[i+1],al=allies(a,c),R=al?RENCONTRE.allie:RENCONTRE.inconnu;
-      [[a,c],[c,a]].forEach(([x,y])=>{S.scenes[x.id]={cle:'rencontre',type:'rencontre',avec:y.id,allie:al,titre:R.titre+' : '+y.nom,lieu:enTete(x),texte:texteRencontre(S,x,y),options:R.options.map(o=>({id:o.id,txt:o.txt,tag:(o.id==='attaquer'||o.id==='trahir')?o.tag+' · ~'+Math.round(chanceTouche(x,y)*100)+' % de toucher':o.tag,dispo:true}))};pris.add(x.id);});
+      [[a,c],[c,a]].forEach(([x,y])=>{const cache=S.nuit&&!al;S.scenes[x.id]={cle:'rencontre',type:'rencontre',avec:cache?null:y.id,avecSecret:y.id,allie:al,titre:R.titre+' : '+(cache?'une silhouette':y.nom),lieu:enTete(x),texte:texteRencontre(S,x,y),options:R.options.map(o=>({id:o.id,txt:o.txt,tag:(o.id==='attaquer'||o.id==='trahir')?o.tag+(cache?' · dans le noir, impossible d\u2019évaluer':' · ~'+Math.round(chanceTouche(x,y)*100)+' % de toucher'):o.tag,dispo:true}))};pris.add(x.id);});
       S.paires.push([a.id,c.id]);
     }
   });
@@ -349,10 +411,12 @@ function distribuerScenes(S,r){
     const L=lieuDe(S,j.zone);
     if(S.frappe&&b.type==='global'&&!L.tags.includes('abri'))return scene(j,Object.assign({cle:'global'},SCENES_EVENT.global),'event');
     if(b.type==='largage'&&b.zone===j.zone)return scene(j,Object.assign({cle:'largage'},SCENES_EVENT.largage),'event');
-    let c=SCENES_SOLO.filter(s=>(!s.quand||s.quand(S,j,L))&&!j.recentes.includes(s.cle));
-    if(!c.length)c=SCENES_SOLO.filter(s=>!s.quand||s.quand(S,j,L));
+    const moment=s=>(!s.nuit||S.nuit)&&(!s.jour||!S.nuit);
+    let c=SCENES_SOLO.filter(s=>moment(s)&&(!s.quand||s.quand(S,j,L))&&!j.recentes.includes(s.cle));
+    if(!c.length)c=SCENES_SOLO.filter(s=>moment(s)&&(!s.quand||s.quand(S,j,L)));
     const tpl=piochePoids(r,c);j.recentes=[tpl.cle].concat(j.recentes).slice(0,4);
     const inst=instancier(S,j,tpl,{type:'solo',lieu:enTete(j)});inst.texte=L.amb+' '+inst.texte;
+    if(tpl.cle==='indice'){const c2=Object.keys(S.monde.lieux).filter(z=>S.monde.lieux[z].secret&&!j.secrets.includes(z));inst.secretCible=pioche(r,c2);inst.texte=inst.texte.replace(remplir(S,'{indice}').replace(/^./,m=>m.toLowerCase()),S.monde.lieux[inst.secretCible].indice).replace(remplir(S,'{indice}'),S.monde.lieux[inst.secretCible].indice);}
     S.scenes[j.id]=inst;pris.add(j.id);
   });
   S.joueurs.forEach(j=>{j.rep=null;});
@@ -362,7 +426,7 @@ function distribuerScenes(S,r){
 /* ---------- Combats ---------- */
 function duel(S,r,a,b,o){
   o=o||{};const arme=a.objets.includes('arme');
-  const att=a.stats.force+(arme?1:0)+1+Math.floor(r()*6)+(o.surprise?2:0);
+  const att=a.stats.force+(arme?1:0)+1+Math.floor(r()*6)+(o.surprise?2:0)+(a.trait==='rancunier'&&a.ennemis.includes(b.id)?2:0)-(a.trait==='peureux'?1:0);
   const def=o.surprise?1+Math.floor(r()*6):b.stats.agilite+(b.objets.includes('defense')?2:0)+1+Math.floor(r()*6);
   if(!b.ennemis.includes(a.id))b.ennemis.push(a.id);
   if(att>def){const dmg=1+(att-def>=4?1:0)+(arme?1:0);blesse(b,dmg,'tombé sous les coups de '+a.nom,a.id);return{touche:true,dmg,txt:a.nom+' frappe '+b.nom+(arme?' avec '+objetNom(S,'arme'):'')+' : −'+dmg+' PV.'};}
@@ -386,6 +450,8 @@ function resoudrePaire(S,r,a,b){
       prive(t,'Tu trahis '+v.nom+'. '+x.txt);prive(v,t.nom+' te frappe dans le dos ! '+x.txt);
     }else{
       const fin=S.manche>=FINALE;
+      const partage=[...new Set(a.secrets.concat(b.secrets))].filter(z=>!a.secrets.includes(z)||!b.secrets.includes(z));
+      if(partage.length){a.secrets=[...new Set(a.secrets.concat(partage))];b.secrets=[...new Set(b.secrets.concat(partage))];prive(a,'Vous partagez vos secrets : '+liste(partage.map(z=>lieuNom(S,z)))+'.');prive(b,'Vous partagez vos secrets : '+liste(partage.map(z=>lieuNom(S,z)))+'.');}
       if(ca==='veiller'||cb==='veiller'){
         if(!fin)[a,b].forEach(j=>soigne(j,1));
         const t=fin?'Vous veillez l’un sur l’autre.':'Vous vous relayez pour dormir : +1 PV chacun.';
@@ -412,8 +478,8 @@ function resoudrePaire(S,r,a,b){
     res.txt=a.nom+' et '+b.nom+' se jettent l’un sur l’autre. '+d1.txt+' '+d2.txt;prive(a,res.txt);prive(b,res.txt);
   }else if((p=paire('attaquer','fuir'))){
     const [t,f]=p;res.ico='💨';res.titre='Poursuite';
-    if(f.stats.agilite+1+Math.floor(r()*6)>=t.stats.agilite+1+Math.floor(r()*6)){
-      const ou=voisins(f.zone).filter(z=>ouvert(S,z));if(ou.length)f.zone=pioche(r,ou);
+    if(f.stats.agilite+(f.trait==='peureux'?3:0)+1+Math.floor(r()*6)>=t.stats.agilite+1+Math.floor(r()*6)){
+      const ou=voisins(S,f.zone).filter(z=>ouvert(S,z));if(ou.length)f.zone=pioche(r,ou);
       res.txt=t.nom+' se lance sur '+f.nom+', qui s’échappe.';prive(f,'Tu t’échappes et tu cours jusqu’à '+lieuNom(S,f.zone)+'.');prive(t,f.nom+' t’échappe.');
     }else{const x=duel(S,r,t,f);res.txt=t.nom+' rattrape '+f.nom+'. '+x.txt;prive(f,t.nom+' te rattrape. '+x.txt);prive(t,'Tu rattrapes '+f.nom+'. '+x.txt);}
   }else if((p=paire('attaquer','cacher'))){
@@ -458,7 +524,7 @@ function resoudreManche(S,r){
     // Le gong
     J.filter(j=>j.vivant).forEach(j=>jouerOption(S,j,S.scenes[j.id],r,{cause:'blessé au bain de sang'}));
     const coureurs=J.filter(j=>j.vivant&&j.gong==='corne'),fuyards=J.filter(j=>j.vivant&&j.gong!=='corne');
-    fuyards.forEach(j=>{j.zone=pioche(r,voisins('centre'));j.resultat.txt+=' Tu te retrouves à '+lieuNom(S,j.zone)+'.';});
+    fuyards.forEach(j=>{j.zone=pioche(r,voisins(S,'centre'));j.resultat.txt+=' Tu te retrouves à '+lieuNom(S,j.zone)+'.';});
     const lignes=[];
     melange(r,coureurs).forEach(a=>{
       if(a.pv<=0||r()>.55)return;const cibles=coureurs.filter(x=>x!==a&&x.pv>0&&!allies(a,x));if(!cibles.length)return;
@@ -507,6 +573,13 @@ function resoudreManche(S,r){
       sc.push({ico:E.finale.ico,titre:E.finale.nom,txt:liste(v.map(j=>j.nom))+' : −'+n+' PV.'});verifierMorts();
     }
   }
+  // 3 bis. Faim et soif
+  if(S.manche>=3&&!reste1()){
+    const af=[];viv().forEach(j=>{if(aTag(S,j.zone,'eau')&&j.soif<6){nourrir(j,0,3);if(j.resultat)j.resultat.txt+=' 💧 Tu bois à ta soif.';}});
+    viv().forEach(j=>{if(j.soif<=0&&S.nuit){blesse(j,1,'mort de soif');af.push(j.nom+' (soif)');if(j.resultat)j.resultat.txt+=' 💧 La soif te coûte 1 PV.';}else if(j.faim<=0&&!S.nuit){blesse(j,1,'mort de faim');af.push(j.nom+' (faim)');if(j.resultat)j.resultat.txt+=' 🍖 La faim te coûte 1 PV.';}});
+    if(af.length)sc.push({ico:'🥀',titre:'Privations',txt:liste(af)+' : −1 PV.'});
+    verifierMorts();
+  }
   // 4. Fermeture
   if(S.fermeture&&!reste1()){
     const z=S.fermeture,v=viv().filter(j=>j.zone===z);
@@ -525,6 +598,11 @@ function resoudreManche(S,r){
   if(!sc.length)sc.push({ico:'❄️',titre:'Silence',txt:'Rien ne bouge. L’arène retient son souffle.'});
   const reste=J.filter(j=>j.vivant);
   if(reste.length<=1){S.fini=true;S.vainqueur=reste[0]?reste[0].id:null;}
+  // Paris : prochain canon (cette manche), puis vainqueur en fin de partie
+  const paris=S.canons[S.manche]||{},gagnants=[];
+  Object.entries(paris).forEach(([qui,cible])=>{if(tombes.some(t=>t.id===cible)){S.scoresParis[qui]=(S.scoresParis[qui]||0)+3;const p=par(qui);if(p)gagnants.push(p.nom);}});
+  if(gagnants.length)sc.push({ico:'🎲',titre:'Les parieurs',txt:liste(gagnants)+' avai'+(gagnants.length>1?'ent':'t')+' vu juste sur le prochain canon (+3 points).'});
+  if(S.fini&&S.vainqueur)Object.entries(S.paris).forEach(([qui,p])=>{if(p.cible===S.vainqueur)S.scoresParis[qui]=(S.scoresParis[qui]||0)+2*p.vivants;});
   reste.forEach(j=>{if(!j.resultat)j.resultat={titre:(S.scenes[j.id]||{}).titre||'Manche '+S.manche,choix:'',txt:S.fini?'Le silence. Tu es le dernier debout.':'La manche s\u2019achève avant que tu n\u2019aies pu agir.',effets:[],manche:S.manche};});
   S.calme=(S.paires.length||tombes.length)?0:(S.calme||0)+1;
   S.recits=sc;S.phase='resolution';
@@ -536,11 +614,11 @@ function mjAuto(S,r){
   const T=th(S),v=S.joueurs.filter(j=>j.vivant),ann=[];
   if(S.phase==='deplacement'&&S.manche>=2&&S.manche<FINALE){
     if((S.calme||0)>=2){
-      const compte={};v.forEach(j=>[j.zone].concat(voisins(j.zone)).forEach(z=>{if(ouvert(S,z))compte[z]=(compte[z]||0)+1;}));
-      const z=Object.entries(compte).sort((a,b)=>b[1]-a[1])[0];
+      const compte={};v.forEach(j=>[j.zone].concat(voisins(S,j.zone)).forEach(z=>{if(ouvert(S,z))compte[z]=(compte[z]||0)+1;}));
+      const z=Object.entries(compte).filter(([z])=>!S.monde.lieux[z].secret).sort((a,b)=>b[1]-a[1])[0];
       if(z){S.bulletin={type:'largage',zone:z[0],p:1,mj:true};ann.push('🎙️ Le maître du jeu s’impatiente : '+T.ev.largage.nom+' sur '+lieuNom(S,z[0])+'.');}
     }else if(r()<.2){
-      const occ=[...new Set(v.map(j=>j.zone))].filter(z=>z!=='centre'&&ouvert(S,z));
+      const occ=[...new Set(v.map(j=>j.zone))].filter(z=>z!=='centre'&&ouvert(S,z)&&!S.monde.lieux[z].secret);
       if(occ.length){const z=pioche(r,occ);S.bulletin={type:'betes',zone:z,p:1,mj:true};ann.push('🎙️ Le maître du jeu lâche '+T.ev.betes.nom.toLowerCase()+' sur '+lieuNom(S,z)+'.');}
     }
   }
@@ -551,9 +629,18 @@ function mjAuto(S,r){
   ann.forEach(a=>annoncer(S,a));
   return ann;
 }
+function parier(S,id,type,cible){
+  const j=S.joueurs.find(x=>x.id===id),c=S.joueurs.find(x=>x.id===cible);
+  if(!j||j.vivant||!c||!c.vivant||!['deplacement','scene'].includes(S.phase))return false;
+  const v=S.joueurs.filter(x=>x.vivant).length;
+  if(type==='vainqueur'){S.paris[id]={cible,vivants:v,manche:S.manche};annoncer(S,'🎲 '+j.nom+' parie sur la victoire de '+c.nom+'.');return true;}
+  if(type==='canon'){(S.canons[S.manche]=S.canons[S.manche]||{})[id]=cible;return true;}
+  return false;
+}
+function classementParis(S){return Object.entries(S.scoresParis).map(([id,pts])=>({j:S.joueurs.find(x=>x.id===id),pts})).filter(x=>x.j).sort((a,b)=>b.pts-a.pts);}
 function classement(S){
   const g=S.joueurs.find(j=>j.id===S.vainqueur),morts=S.ordreMorts.slice().reverse().map(id=>S.joueurs.find(j=>j.id===id)).filter(Boolean);
   return(g?[g]:[]).concat(morts.filter(j=>j!==g));
 }
 
-if(typeof module!=='undefined')module.exports={STAT_MAX,MAX_JOUEURS,ALLIANCE_MAX,FINALE,FERMETURE_DEBUT,ROLES,COLIS,ETAPES,th,lieuDe,lieuNom,voisins,ouvert,accessibles,objetNom,liste,etoiles,allies,membres,alea,pioche,melange,remplir,chanceTest,chanceTouche,chanceCache,chanceButin,etatInitial,ajouterJoueur,moisson,lancerEtape,repondreScene,resoudreEtape,applaudir,raisonRefusProposition,proposer,repondre,rompre,envoyerColis,debutManche,choisirDestination,finDeplacement,resoudreManche,texteBulletin,classement,mjAuto,THEMES,STATS,SAVOIRS,DISPOSITION,CHEMINS,TONS};
+if(typeof module!=='undefined')module.exports={STAT_MAX,MAX_JOUEURS,ALLIANCE_MAX,FINALE,FERMETURE_DEBUT,ROLES,COLIS,ETAPES,th,lieuDe,lieuNom,voisins,ouvert,accessibles,objetNom,liste,etoiles,allies,membres,alea,pioche,melange,remplir,chanceTest,chanceTouche,chanceCache,chanceButin,etatInitial,ajouterJoueur,moisson,lancerEtape,repondreScene,resoudreEtape,applaudir,raisonRefusProposition,proposer,repondre,rompre,envoyerColis,debutManche,choisirDestination,finDeplacement,resoudreManche,texteBulletin,classement,mjAuto,genererMonde,parier,classementParis,lieuxPublics,aTag,ARCHETYPES,TRAITS,THEMES,STATS,SAVOIRS,DISPOSITION,CHEMINS,TONS};
