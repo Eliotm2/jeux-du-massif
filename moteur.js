@@ -526,12 +526,34 @@ function resoudreManche(S,r){
   const reste=J.filter(j=>j.vivant);
   if(reste.length<=1){S.fini=true;S.vainqueur=reste[0]?reste[0].id:null;}
   reste.forEach(j=>{if(!j.resultat)j.resultat={titre:(S.scenes[j.id]||{}).titre||'Manche '+S.manche,choix:'',txt:S.fini?'Le silence. Tu es le dernier debout.':'La manche s\u2019achève avant que tu n\u2019aies pu agir.',effets:[],manche:S.manche};});
+  S.calme=(S.paires.length||tombes.length)?0:(S.calme||0)+1;
   S.recits=sc;S.phase='resolution';
   return sc;
+}
+
+/* ---------- Maître du jeu automatique (sans IA) ---------- */
+function mjAuto(S,r){
+  const T=th(S),v=S.joueurs.filter(j=>j.vivant),ann=[];
+  if(S.phase==='deplacement'&&S.manche>=2&&S.manche<FINALE){
+    if((S.calme||0)>=2){
+      const compte={};v.forEach(j=>[j.zone].concat(voisins(j.zone)).forEach(z=>{if(ouvert(S,z))compte[z]=(compte[z]||0)+1;}));
+      const z=Object.entries(compte).sort((a,b)=>b[1]-a[1])[0];
+      if(z){S.bulletin={type:'largage',zone:z[0],p:1,mj:true};ann.push('🎙️ Le maître du jeu s’impatiente : '+T.ev.largage.nom+' sur '+lieuNom(S,z[0])+'.');}
+    }else if(r()<.2){
+      const occ=[...new Set(v.map(j=>j.zone))].filter(z=>z!=='centre'&&ouvert(S,z));
+      if(occ.length){const z=pioche(r,occ);S.bulletin={type:'betes',zone:z,p:1,mj:true};ann.push('🎙️ Le maître du jeu lâche '+T.ev.betes.nom.toLowerCase()+' sur '+lieuNom(S,z)+'.');}
+    }
+  }
+  if(S.budgetMj>0&&['deplacement','scene'].includes(S.phase)){
+    const c=v.filter(j=>j.pv===1&&j.pop>=6&&!S.colisFile.some(x=>x.cible===j.id)).sort((a,b)=>b.pop-a.pop)[0];
+    if(c&&r()<.5)envoyerColis(S,'mj',c.id,'soin');
+  }
+  ann.forEach(a=>annoncer(S,a));
+  return ann;
 }
 function classement(S){
   const g=S.joueurs.find(j=>j.id===S.vainqueur),morts=S.ordreMorts.slice().reverse().map(id=>S.joueurs.find(j=>j.id===id)).filter(Boolean);
   return(g?[g]:[]).concat(morts.filter(j=>j!==g));
 }
 
-if(typeof module!=='undefined')module.exports={STAT_MAX,MAX_JOUEURS,ALLIANCE_MAX,FINALE,FERMETURE_DEBUT,ROLES,COLIS,ETAPES,th,lieuDe,lieuNom,voisins,ouvert,accessibles,objetNom,liste,etoiles,allies,membres,alea,pioche,melange,remplir,chanceTest,chanceTouche,chanceCache,chanceButin,etatInitial,ajouterJoueur,moisson,lancerEtape,repondreScene,resoudreEtape,applaudir,raisonRefusProposition,proposer,repondre,rompre,envoyerColis,debutManche,choisirDestination,finDeplacement,resoudreManche,texteBulletin,classement,THEMES,STATS,SAVOIRS,DISPOSITION,CHEMINS,TONS};
+if(typeof module!=='undefined')module.exports={STAT_MAX,MAX_JOUEURS,ALLIANCE_MAX,FINALE,FERMETURE_DEBUT,ROLES,COLIS,ETAPES,th,lieuDe,lieuNom,voisins,ouvert,accessibles,objetNom,liste,etoiles,allies,membres,alea,pioche,melange,remplir,chanceTest,chanceTouche,chanceCache,chanceButin,etatInitial,ajouterJoueur,moisson,lancerEtape,repondreScene,resoudreEtape,applaudir,raisonRefusProposition,proposer,repondre,rompre,envoyerColis,debutManche,choisirDestination,finDeplacement,resoudreManche,texteBulletin,classement,mjAuto,THEMES,STATS,SAVOIRS,DISPOSITION,CHEMINS,TONS};

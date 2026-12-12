@@ -152,20 +152,25 @@ function toast(txt){const t=h('div',{class:'toast'},txt);document.body.append(t)
 const gardeFocus=()=>document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.garde==='1';
 function appliquerTheme(S){document.body.classList.toggle('classique',!!S&&S.theme==='classique');document.title=S?th(S).titre:'Les Jeux';}
 
-/* Transport : Supabase Realtime (Broadcast, canal public). Avec ?local=1 : entre onglets d'un même navigateur. */
+/* Réseau. En ligne : comptes Supabase (admin par e-mail, joueurs anonymes) et canaux temps réel PRIVÉS,
+   filtrés par les règles de supabase/acces.sql. Avec ?local=1 : tout passe entre onglets d'un même navigateur (tests). */
 const CONFIG={url:'https://avdudlzycwrxcdupkgdc.supabase.co',cle:'sb_publishable_7ij_WTjvEpJx6lVMR2z9Xg_kv8gpR5K'};
-function transport(salle,recevoir){
-  if(!LOCAL&&CONFIG.url&&CONFIG.cle&&window.supabase){
-    const canal=window.supabase.createClient(CONFIG.url,CONFIG.cle).channel('jeux-'+salle);
-    let pret=false;const attente=[];
-    const emettre=m=>canal.send({type:'broadcast',event:'m',payload:m});
-    canal.on('broadcast',{event:'m'},e=>recevoir(e.payload));
-    canal.subscribe(statut=>{if(statut==='SUBSCRIBED'){pret=true;attente.splice(0).forEach(emettre);}else pret=false;});
-    return{envoyer:m=>pret?emettre(m):attente.push(m)};
-  }
-  const bc=new BroadcastChannel('jeux-'+salle);
-  bc.onmessage=e=>recevoir(e.data);
-  return{envoyer:m=>bc.postMessage(m)};
+let client=null;
+function sb(){if(!client&&window.supabase)client=window.supabase.createClient(CONFIG.url,CONFIG.cle);return client;}
+async function session(){const {data}=await sb().auth.getSession();return data.session;}
+async function sessionJoueur(){let s=await session();if(!s){const {data,error}=await sb().auth.signInAnonymously();if(error)throw error;s=data.session;}return s;}
+async function estAdmin(){const {data,error}=await sb().rpc('est_admin');return !error&&data===true;}
+async function lireSalle(code){const {data}=await sb().from('salles').select('*').eq('code',code).maybeSingle();return data;}
+const sujet=(code,suffixe)=>'jeux:'+code+':'+suffixe;
+async function canal(nom,recevoir,surStatut){
+  if(LOCAL){const bc=new BroadcastChannel(nom);bc.onmessage=e=>recevoir&&recevoir(e.data);setTimeout(()=>surStatut&&surStatut('SUBSCRIBED'),0);return{envoyer:m=>bc.postMessage(m),fermer:()=>bc.close()};}
+  await sb().realtime.setAuth();
+  const ch=sb().channel(nom,{config:{private:true}});
+  let pret=false;const attente=[];
+  const emettre=m=>ch.send({type:'broadcast',event:'m',payload:m});
+  ch.on('broadcast',{event:'m'},e=>recevoir&&recevoir(e.payload));
+  ch.subscribe(st=>{if(st==='SUBSCRIBED'){pret=true;attente.splice(0).forEach(emettre);}else pret=false;if(surStatut)surStatut(st);});
+  return{envoyer:m=>pret?emettre(m):attente.push(m),fermer:()=>sb().removeChannel(ch)};
 }
 
 /* Sons synthétisés */
@@ -306,33 +311,109 @@ function sceneEl(inst,rep,onChoix,attente){
     rep?h('div',{class:'petit'},'✔ Choix enregistré. '+(attente||'Tu peux encore changer.')):h('div',{class:'petit'},'Touche une option.'));
 }
 
-/* ---------- Accueil ---------- */
+/* ---------- Accueil : la liste des salles en ligne ---------- */
+const STATUTS={ouverte:'inscriptions ouvertes',en_cours:'partie en cours',terminee:'terminée',fermee:'hors ligne'};
+const genCode=()=>Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
 function accueil(){
-  let code=SALLE;
-  const champ=h('input',{placeholder:'Code de la salle (ex. VOZA74)',value:code,maxlength:8,oninput:e=>code=e.target.value});
-  const aller=(role,extra)=>{const c=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!c){champ.focus();return;}location.search='?salle='+c+'&role='+role+(extra||'')+(LOCAL?'&local=1':'');};
+  const listeEl=h('div',{class:'colonne',style:'gap:8px'},h('div',{class:'petit'},'Chargement des salles…'));
   app.replaceChildren(h('div',{class:'page'},
     h('h1',{},'Les Jeux'),
-    h('p',{class:'petit'},'Jeu de survie entre copains, en direct. Le même code de salle pour tout le monde, puis chacun choisit son rôle.'),
-    champ,
-    h('button',{class:'primaire',onclick:()=>aller('arene')},'Ouvrir l’arène (écran à streamer)'),
-    h('button',{onclick:()=>aller('joueur')},'Rejoindre comme tribut'),
-    h('button',{onclick:()=>aller('mj')},'Pupitre du maître du jeu'),
-    h('button',{onclick:()=>aller('bot','&n=6')},'Faux joueurs (pour tester)'),
+    h('p',{class:'petit'},'Choisis une salle en ligne pour rejoindre la partie. L’hôte la streame sur Discord.'),
+    h('h3',{},'Salles en ligne'),listeEl,
     h('details',{class:'bloc'},h('summary',{},'Comment on joue ?'),
-      h('p',{class:'petit'},'Avant l’arène, chacun vit sur son téléphone les mêmes étapes, en scènes à choix : l’Appel, le Défilé, deux jours d’entraînement, l’évaluation, l’interview. Chaque choix change ta fiche, tes savoirs et ta popularité.'),
-      h('p',{class:'petit'},'Dans l’arène, chaque manche : tu choisis où aller sur la carte, puis tu vis une scène racontée. Si un autre tribut est au même endroit, c’est une rencontre : main tendue, attaque, fuite ou cachette. Vos choix se croisent.'),
-      h('p',{class:'petit'},'Tu ne vois que ta position, tes alliés et ce que tu repères. Le stream montre la carte, les événements et les morts. Le maître du jeu voit tout.'),
-      h('p',{class:'petit'},'Les éliminés deviennent sponsors. Les lieux ferment un à un. Dernier debout = vainqueur.'))));
+      h('p',{class:'petit'},'Avant l’arène, chacun vit sur son téléphone les mêmes étapes, en scènes à choix : l’Appel, le Défilé, deux jours d’entraînement, l’évaluation, l’interview.'),
+      h('p',{class:'petit'},'Dans l’arène, chaque manche : tu choisis où aller sur la carte, puis tu vis une scène racontée. Si un autre tribut est au même endroit, vos choix se croisent : main tendue, attaque, fuite ou cachette.'),
+      h('p',{class:'petit'},'Tu ne vois que ta position, tes alliés et ce que tu repères. Les éliminés deviennent sponsors. Dernier debout = vainqueur.')),
+    LOCAL&&testLocal(),
+    h('p',{class:'petit',style:'margin-top:20px;text-align:right'},h('a',{href:'?role=admin'+(LOCAL?'&local=1':''),style:'color:var(--brume)'},'Espace admin'))));
+  if(LOCAL){listeEl.replaceChildren(h('div',{class:'petit'},'Mode test local : utilise le formulaire de test ci-dessous.'));return;}
+  const charger=async()=>{
+    const {data,error}=await sb().from('salles').select('code,nom,theme,statut,nb_joueurs').in('statut',['ouverte','en_cours']).order('cree_le',{ascending:false});
+    if(error){listeEl.replaceChildren(h('div',{class:'alerte'},'Impossible de charger les salles : '+error.message));return;}
+    listeEl.replaceChildren(...(data.length?data.map(s=>h('div',{class:'tribut',style:'padding:12px'},
+      h('div',{class:'nom'},h('b',{},s.nom),h('small',{},(THEMES[s.theme]||THEMES.massif).titre+' · '+s.nb_joueurs+' tribut'+(s.nb_joueurs>1?'s':'')+' · '+STATUTS[s.statut])),
+      h('button',{class:s.statut==='ouverte'?'primaire':'',onclick:()=>{location.search='?salle='+s.code+'&role=joueur';}},s.statut==='ouverte'?'Rejoindre':'Retrouver ma place'))):
+      [h('div',{class:'petit'},'Aucune salle en ligne pour l’instant. Attends que l’hôte en ouvre une.')]));
+  };
+  charger();setInterval(charger,5000);
+}
+function testLocal(){
+  let code='TEST';
+  const aller=(role,extra)=>{location.search='?salle='+code.toUpperCase().replace(/[^A-Z0-9]/g,'')+'&role='+role+(extra||'')+'&local=1';};
+  return h('div',{class:'bloc colonne',style:'gap:8px'},h('h3',{},'Test local (même navigateur)'),
+    h('input',{value:code,oninput:e=>code=e.target.value}),
+    h('div',{class:'ligne'},h('button',{onclick:()=>aller('arene')},'Arène'),h('button',{onclick:()=>aller('joueur')},'Tribut'),h('button',{onclick:()=>aller('mj')},'MJ')));
 }
 
-/* ---------- Arène : détient la partie et sert d'écran de stream ---------- */
-function arene(){
-  const cle='jeux3-etat-'+SALLE,r=alea(Date.now());
-  let S=null,T,enCine=false;
+/* ---------- Espace admin : connexion, création et gestion des salles ---------- */
+function admin(){
+  const zone=h('div',{class:'page'});app.replaceChildren(zone);
+  if(LOCAL){zone.append(h('h1',{},'Espace admin'),h('p',{},'Mode test local : pas de compte. Utilise le test local de l’accueil.'));return;}
+  const deconnexion=h('button',{class:'mini',onclick:async()=>{await sb().auth.signOut();afficher();}},'Se déconnecter');
+  async function afficher(){
+    const s=await session();
+    if(!s||s.user.is_anonymous)return formulaire();
+    if(!(await estAdmin()))return zone.replaceChildren(h('h1',{},'Espace admin'),h('div',{class:'alerte'},'Ce compte ('+(s.user.email||'?')+') n’est pas admin.'),h('p',{class:'petit'},'Identifiant du compte : '+s.user.id),deconnexion);
+    tableau(s);
+  }
+  function formulaire(){
+    let email='',mdp='';const msg=h('div',{class:'petit'});
+    zone.replaceChildren(h('h1',{},'Espace admin'),h('p',{class:'petit'},'Réservé à l’hôte des Jeux.'),
+      h('input',{type:'email',placeholder:'E-mail',autocomplete:'username',oninput:e=>email=e.target.value}),
+      h('input',{type:'password',placeholder:'Mot de passe (8 caractères minimum)',autocomplete:'current-password',oninput:e=>mdp=e.target.value,onkeydown:e=>{if(e.key==='Enter')connecter();}}),
+      h('div',{class:'ligne'},h('button',{class:'primaire',onclick:()=>connecter()},'Se connecter'),
+        h('button',{onclick:async()=>{if(mdp.length<8){msg.textContent='Mot de passe : 8 caractères minimum.';return;}msg.textContent='Création du compte…';
+          const {data,error}=await sb().auth.signUp({email,password:mdp,options:{emailRedirectTo:location.origin+location.pathname+'?role=admin'}});
+          msg.textContent=error?'Échec : '+error.message:data.session?'Compte créé.':'Compte créé. Confirme-le avec le lien reçu par e-mail, puis connecte-toi ici.';if(data&&data.session)afficher();}},'Créer mon compte')),msg);
+    async function connecter(){msg.textContent='Connexion…';const {error}=await sb().auth.signInWithPassword({email,password:mdp});if(error)msg.textContent='Échec : '+error.message;else afficher();}
+  }
+  async function tableau(s){
+    let nom='',theme='massif';const msg=h('div',{class:'petit'}),listeEl=h('div',{class:'colonne',style:'gap:8px'});
+    const maj=async(code,champs)=>{const {error}=await sb().from('salles').update(champs).eq('code',code);if(error)toast(error.message);charger();};
+    async function charger(){
+      const {data,error}=await sb().from('salles').select('*').order('cree_le',{ascending:false});
+      if(error){listeEl.replaceChildren(h('div',{class:'alerte'},error.message));return;}
+      listeEl.replaceChildren(...(data.length?data.map(x=>h('div',{class:'bloc colonne',style:'gap:6px'},
+        h('div',{class:'ligne'},h('b',{},x.nom),h('span',{class:'petit'},(THEMES[x.theme]||THEMES.massif).titre+' · '+STATUTS[x.statut]+' · '+x.nb_joueurs+' tribut(s) · MJ : '+(x.mj_mode==='admin'?'toi':x.mj_mode==='auto'?'automatique':'joueur nommé'))),
+        h('div',{class:'ligne'},
+          h('button',{class:'primaire mini',onclick:()=>window.open('?salle='+x.code+'&role=arene','_blank')},'Ouvrir l’arène (stream)'),
+          h('button',{class:'mini',onclick:()=>window.open('?salle='+x.code+'&role=mj','_blank')},'Pupitre MJ'),
+          x.statut!=='fermee'?h('button',{class:'mini',onclick:()=>maj(x.code,{statut:'fermee'})},'Retirer de la liste'):h('button',{class:'mini',onclick:()=>maj(x.code,{statut:'ouverte'})},'Remettre en ligne'),
+          h('button',{class:'mini danger',onclick:async()=>{if(confirm('Supprimer définitivement la salle « '+x.nom+' » ?')){const {error}=await sb().from('salles').delete().eq('code',x.code);if(error)toast(error.message);charger();}}},'Supprimer')))):
+        [h('div',{class:'petit'},'Aucune salle. Crée la première ci-dessus.')]));
+    }
+    const choixTheme=h('div',{class:'grille'});
+    const dessinerThemes=()=>choixTheme.replaceChildren(...Object.values(THEMES).map(t=>h('button',{class:theme===t.id?'sel':'',onclick:()=>{theme=t.id;dessinerThemes();}},t.titre)));
+    dessinerThemes();
+    zone.replaceChildren(h('div',{class:'ligne'},h('h1',{},'Espace admin'),h('span',{class:'petit'},s.user.email),deconnexion),
+      h('div',{class:'bloc colonne',style:'gap:8px'},h('h3',{},'Nouvelle salle'),
+        h('input',{placeholder:'Nom de la salle (ex. Soirée du samedi)',maxlength:40,oninput:e=>nom=e.target.value}),choixTheme,
+        h('button',{class:'primaire',onclick:async()=>{if(!nom.trim()){msg.textContent='Donne un nom à la salle.';return;}
+          const {error}=await sb().from('salles').insert({code:genCode(),nom:nom.trim(),theme});
+          msg.textContent=error?'Échec : '+error.message:'Salle « '+nom.trim()+' » créée : elle apparaît dans la liste des joueurs.';charger();}},'Créer la salle'),msg),
+      h('h3',{},'Mes salles'),listeEl,
+      h('p',{class:'petit'},'Ouvre l’arène sur l’ordinateur qui streame : c’est elle qui fait tourner la partie. Dans l’arène, tu choisis le maître du jeu et tu peux ajouter des bots.'));
+    charger();
+  }
+  afficher();
+}
+
+/* ---------- Arène : réservée à l'admin, détient la partie et sert d'écran de stream ---------- */
+async function arene(){
+  let salle={code:SALLE,nom:'Test '+SALLE,theme:'massif',mj_mode:'admin',mj_uid:null};
+  if(!LOCAL){
+    app.replaceChildren(h('div',{class:'page'},h('p',{class:'petit'},'Vérification de l’accès…')));
+    const s=await session();
+    if(!s||s.user.is_anonymous||!(await estAdmin()))return app.replaceChildren(h('div',{class:'page'},h('h2',{},'Réservé à l’hôte'),h('p',{},'Seul l’admin peut ouvrir l’arène.'),h('a',{href:'?role=admin',style:'color:var(--secours)'},'Espace admin')));
+    salle=await lireSalle(SALLE);
+    if(!salle)return app.replaceChildren(h('div',{class:'page'},h('h2',{},'Salle introuvable'),h('a',{href:'?role=admin',style:'color:var(--secours)'},'Retour à l’espace admin')));
+  }
+  const cle='jeux4-etat-'+SALLE,r=alea(Date.now()),RAPIDE=Q.get('rapide')==='1';
+  let S=null,enCine=false;
   try{S=JSON.parse(localStorage.getItem(cle));}catch(e){}
-  if(!S||S.salle!==SALLE||!S.scenes)S=etatInitial(SALLE);
-  const PRIVE=['zone','dest','rep','resultat','vus','piegeTxt','recentes','gong','cache','tons','reponses','avant','tueur','cause'];
+  if(!S||S.salle!==SALLE||!S.scenes){S=etatInitial(SALLE);S.theme=salle.theme;}
+  S.mjMode=salle.mj_mode;S.mjUid=salle.mj_uid;S.nomSalle=salle.nom;
+  const PRIVE=['zone','dest','rep','resultat','vus','piegeTxt','recentes','gong','cache','tons','reponses','avant','tueur','cause','botCle','botT','botFait'];
   const publique=()=>{const P={...S,scenes:{},paires:[],nbRencontres:S.paires.length,pieges:{},indices:[],recitsPre:[]};
     P.joueurs=S.joueurs.map(j=>{const c={...j,pret:S.phase==='deplacement'?!!j.dest:!!j.rep};PRIVE.forEach(k=>delete c[k]);if(S.phase==='fin')c.zone=j.zone;return c;});return P;};
   const perso=j=>{
@@ -340,15 +421,31 @@ function arene(){
     const proches=[j.zone].concat(voisins(j.zone));
     return{t:'perso',id:j.id,moi:j,scene:S.scenes[j.id]||null,allies:al,indices:[...new Set(S.indices.filter(i=>proches.includes(i.lieu)&&i.m>=S.manche-1).map(i=>i.lieu))]};
   };
-  const publier=()=>{S.v++;try{localStorage.setItem(cle,JSON.stringify(S));}catch(e){}T.envoyer({t:'etat',S:publique()});T.envoyer({t:'mj',S});S.joueurs.forEach(j=>T.envoyer(perso(j)));rendre();};
+  const persoCh={};
+  let dernierSync='';
+  const majSalle=(force)=>{
+    if(LOCAL)return;
+    const statut=S.phase==='lobby'?'ouverte':S.phase==='fin'?'terminee':'en_cours',sig=statut+'|'+S.joueurs.length+'|'+S.theme;
+    if(sig===dernierSync&&!force)return;dernierSync=sig;
+    sb().from('salles').update({statut,nb_joueurs:S.joueurs.length,theme:S.theme,mj_mode:S.mjMode,mj_uid:S.mjUid,maj_le:new Date().toISOString()}).eq('code',SALLE).then(({error})=>{if(error)console.warn(error.message);});
+  };
+  let diff={envoyer(){}},mjc={envoyer(){}};
+  const publier=()=>{
+    S.v++;try{localStorage.setItem(cle,JSON.stringify(S));}catch(e){}
+    diff.envoyer({t:'etat',S:publique()});mjc.envoyer({t:'mj',S});
+    S.joueurs.forEach(j=>{const c=persoCh[j.id];if(c&&c.envoyer)c.envoyer(perso(j));});
+    majSalle();rendre();
+  };
+  const info=(id,txt)=>{const c=persoCh[id];if(c&&c.envoyer)c.envoyer({t:'info',id,txt});};
   const surCarte=c=>{S.carte=c;publier();};
   const vivants=()=>S.joueurs.filter(j=>j.vivant);
 
   const lancer=theme=>{
     if(S.phase!=='lobby'||S.joueurs.length<2)return;
     if(THEMES[theme])S.theme=theme;appliquerTheme(S);
-    const cartes=moisson(S,r);cartes[0].son=sonVent;publier();
-    enCine=true;jouer(cartes,()=>{enCine=false;etape('appel');},surCarte);
+    const cartes=moisson(S,r);cartes[0].son=sonVent;
+    S.joueurs.forEach(j=>{if(String(j.id).startsWith('bot-'))j.bot=true;});
+    publier();enCine=true;jouer(cartes,()=>{enCine=false;etape('appel');},surCarte);
   };
   const etape=et=>{lancerEtape(S,et,r);S.fin=Date.now()+(et==='defile'?30000:DUREES.pre);bip(660);publier();};
   const cartesIntro=()=>{const Th=th(S);return[
@@ -364,7 +461,7 @@ function arene(){
     if(cartes.length){S.phase='cinepre';publier();enCine=true;jouer(cartes,apres,surCarte);}else apres();
   };
   const annoncerManche=()=>{enCine=true;jouer([{ico:'📻',titre:'Manche '+S.manche,texte:texteBulletin(S,S.bulletin)+(S.fermeture?' Fermeture en fin de manche : '+lieuNom(S,S.fermeture)+'.':''),son:()=>bip(520,.4),duree:5500}],()=>{enCine=false;},surCarte);};
-  const nouvelleManche=()=>{debutManche(S,r);S.fin=Date.now()+(S.phase==='scene'?DUREES.scene:DUREES.deplacement);publier();annoncerManche();};
+  const nouvelleManche=()=>{debutManche(S,r);if(S.mjMode==='auto')mjAuto(S,r);S.fin=Date.now()+(S.phase==='scene'?DUREES.scene:DUREES.deplacement);publier();annoncerManche();};
   const finDepl=()=>{finDeplacement(S,r);S.fin=Date.now()+DUREES.scene;bip(700);publier();};
   const jouerResolution=()=>{
     enCine=true;
@@ -380,43 +477,115 @@ function arene(){
     },surCarte);
   };
   const resoudreMaintenant=()=>{if(S.phase!=='scene'||enCine)return;resoudreManche(S,r);publier();jouerResolution();};
-  const rejouer=()=>{const anciens=S.joueurs,theme=S.theme;S=etatInitial(SALLE);S.theme=theme;anciens.forEach(j=>ajouterJoueur(S,j.id,j.nom));cine.hidden=true;enCine=false;publier();};
+  const rejouer=()=>{const anciens=S.joueurs,theme=S.theme;S=etatInitial(SALLE);Object.assign(S,{theme,mjMode:salle.mj_mode,mjUid:salle.mj_uid,nomSalle:salle.nom});anciens.forEach(j=>{ajouterJoueur(S,j.id,j.nom);});cine.hidden=true;enCine=false;publier();};
   const tous=k=>vivants().length>0&&vivants().every(j=>j[k]);
 
-  T=transport(SALLE,m=>{
-    if(!m||typeof m!=='object')return;
-    const info=(id,txt)=>T.envoyer({t:'info',id,txt});
-    switch(m.t){
-      case'salut':if(m.role==='mj')S.mj=true;publier();break;
-      case'rejoindre':if(ajouterJoueur(S,m.id,m.nom)){bip(700);publier();}else info(m.id,'La partie a commencé ou la salle est pleine.');break;
-      case'option':if(repondreScene(S,m.id,m.opt))publier();break;
-      case'aller':if(choisirDestination(S,m.id,m.lieu))publier();break;
-      case'applaudir':if(applaudir(S,m.id,m.cible)){bip(880,.08);publier();}break;
-      case'prop':{const e=proposer(S,m.id,m.a);if(e)info(m.id,'Proposition impossible : '+e+'.');else{bip(600);publier();}break;}
-      case'rep':if(repondre(S,m.prop,m.id,!!m.ok)){bip(m.ok?760:300);publier();}break;
-      case'rompre':if(rompre(S,m.id))publier();break;
-      case'colis':if(envoyerColis(S,m.id,m.cible,m.type)){bip(990,.1);publier();}else info(m.id,'Colis impossible pour l’instant.');break;
-      case'cmd':
-        if(m.cmd==='lancer')lancer(m.theme);
-        else if(m.cmd==='theme'&&S.phase==='lobby'&&THEMES[m.theme]){S.theme=m.theme;appliquerTheme(S);publier();}
-        else if(m.cmd==='suivant'){if(AVEC_CHRONO.includes(S.phase)&&!enCine)S.fin=1;else if(enCine&&!cine.hidden)cine.click();}
-        else if(m.cmd==='pause'&&S.fin){S.fin+=30000;annoncer(S,'⏸️ Le maître du jeu accorde 30 secondes de plus.');publier();}
-        else if(m.cmd==='rejouer')rejouer();
-        else if(m.cmd==='bulletin'&&S.phase==='deplacement'){
-          const b={type:m.type,p:1,mj:true},Th=th(S);
-          if(m.type==='cata'){b.zones=Object.keys(Th.lieux).filter(z=>Th.lieux[z].tags.includes('cata')&&ouvert(S,z));if(!b.zones.length)break;}
-          if(m.type==='betes'||m.type==='largage')b.zone=m.lieu&&ouvert(S,m.lieu)?m.lieu:'centre';
-          S.bulletin=b;annoncer(S,'📻 Le maître du jeu modifie le bulletin : '+texteBulletin(S,b));bip(520,.4);publier();
-        }
-        else if(m.cmd==='pv'){const j=S.joueurs.find(j=>j.id===m.cible);if(j&&j.vivant&&['deplacement','scene'].includes(S.phase)){j.pv=Math.max(1,Math.min(j.pvMax,j.pv+(m.d>0?1:-1)));annoncer(S,m.d>0?'✨ Les sponsors soignent '+j.nom+' (+1 PV).':'⚡ Coup du sort : '+j.nom+' perd 1 PV.');publier();}}
-        else if(m.cmd==='colis'){if(envoyerColis(S,'mj',m.cible,m.type))publier();}
-        break;
+  // Maître du jeu, bots, retrait de tribut (avant la Moisson)
+  const changerMJ=(mode,uid)=>{
+    S.mjMode=mode;S.mjUid=mode==='joueur'?uid:null;
+    if(mode==='joueur'&&S.phase==='lobby'){const j=S.joueurs.find(x=>x.id===uid);if(j){S.joueurs=S.joueurs.filter(x=>x.id!==uid);annoncer(S,'🎙️ '+j.nom+' devient maître du jeu (ne joue pas).');info(uid,'Tu es maître du jeu : ouvre le pupitre depuis ton écran.');}}
+    else annoncer(S,mode==='auto'?'🎙️ Le maître du jeu est automatique.':'🎙️ L’hôte est maître du jeu.');
+    majSalle(true);publier();
+  };
+  const NOMS_BOTS=['Marmotte','Yéti','Chamois','Bouquetin','Gypaète','Lagopède','Hermine','Tétras','Isard','Lynx'];
+  const ajouterBot=()=>{const nom=NOMS_BOTS.find(n=>!S.joueurs.some(j=>j.nom===n));if(!nom)return;const id='bot-'+Math.random().toString(36).slice(2,8);if(ajouterJoueur(S,id,nom)){S.joueurs.find(j=>j.id===id).bot=true;publier();}};
+  const retirer=id=>{if(S.phase!=='lobby')return;S.joueurs=S.joueurs.filter(j=>j.id!==id);info(id,'L’hôte t’a retiré de la salle.');publier();};
+
+  /* Bots : joués directement par l'arène, sans réseau */
+  const hasard=t=>t[Math.floor(Math.random()*t.length)];
+  function botOption(j){
+    const sc=S.scenes[j.id];if(!sc)return null;const ok=sc.options.filter(o=>o.dispo);
+    if(sc.type==='rencontre'){
+      const autre=S.joueurs.find(x=>x.id===sc.avec)||{stats:{agilite:3}};
+      if(sc.allie)return Math.random()<.05?'trahir':hasard(['equipe','veiller']);
+      if(j.ennemis.includes(sc.avec))return j.pv>=3?'attaquer':'fuir';
+      if(j.pv<=1)return hasard(['fuir','cacher']);
+      const x=Math.random(),agr=j.stats.force>=autre.stats.agilite?.45:.3;
+      return x<agr?'attaquer':x<agr+.3?'main':x<agr+.45?'cacher':'fuir';
     }
-  });
+    const util=ok.find(o=>o.id==='objet');if(util)return util.id;
+    const sur=ok.filter(o=>!/très risqué/.test(o.tag));
+    return hasard(sur.length&&Math.random()<.7?sur:ok).id;
+  }
+  function botLieu(j){
+    const acc=accessibles(S,j),bl=S.bulletin||{},P=perso(j);
+    const risque=z=>(bl.type==='cata'&&(bl.zones||[]).includes(z)&&!j.objets.includes('anti_cata'))||S.fermeture===z||(bl.type==='betes'&&bl.zone===z&&j.stats.agilite<4);
+    let l=acc.filter(z=>!risque(z));if(!l.length)l=acc;
+    if(bl.type==='global'&&!j.objets.includes('anti_global')){const abri=l.find(z=>th(S).lieux[z].tags.includes('abri'));if(abri)return abri;}
+    if(bl.type==='largage'&&l.includes(bl.zone)&&Math.random()<.6)return bl.zone;
+    if(P.indices.length&&j.stats.force>=4&&Math.random()<.4){const t=P.indices.find(z=>l.includes(z));if(t)return t;}
+    return Math.random()<.25&&l.includes(j.zone)?j.zone:hasard(l);
+  }
+  function botsAgir(){
+    let change=false;
+    S.joueurs.filter(j=>j.bot).forEach(j=>{
+      const k=S.phase+'|'+S.etape+'|'+S.manche+'|'+S.defileIdx;
+      if(j.botCle!==k){j.botCle=k;j.botT=Date.now()+(RAPIDE?150+Math.random()*450:1500+Math.random()*9000);j.botFait=false;}
+      if(j.botFait||Date.now()<j.botT)return;
+      j.botFait=true;change=true;
+      if(S.phase==='defile'){const c=S.joueurs[S.defileIdx];if(c&&c.id!==j.id&&Math.random()<.65)applaudir(S,j.id,c.id);return;}
+      if(!j.vivant){if(['deplacement','scene'].includes(S.phase)&&j.colis>0&&Math.random()<.5){const v=vivants();if(v.length)envoyerColis(S,j.id,hasard(v).id,hasard(COLIS));}return;}
+      if(S.phase==='pre'){
+        S.props.filter(p=>p.a===j.id).forEach(p=>{const a=S.joueurs.find(x=>x.id===p.de);repondre(S,p.id,j.id,!!a&&Math.random()<.45+.05*a.stats.charisme);});
+        if(['entr1','entr2','evaluation'].includes(S.etape)&&Math.random()<.35){const c=S.joueurs.filter(x=>x.vivant&&x.id!==j.id&&!raisonRefusProposition(S,j,x));if(c.length)proposer(S,j.id,hasard(c).id);}
+      }
+      if(['pre','scene'].includes(S.phase)&&!j.rep){const o=botOption(j);if(o)repondreScene(S,j.id,o);}
+      if(S.phase==='deplacement'&&!j.dest)choisirDestination(S,j.id,botLieu(j));
+    });
+    // Un humain a proposé une alliance à un bot pendant une étape : réponse immédiate au prochain tour
+    S.props.filter(p=>{const b=S.joueurs.find(x=>x.id===p.a);return b&&b.bot&&S.phase==='pre'&&b.botFait;}).forEach(p=>{const a=S.joueurs.find(x=>x.id===p.de);repondre(S,p.id,p.a,!!a&&Math.random()<.45+.05*a.stats.charisme);change=true;});
+    if(change)publier();
+  }
+
+  /* Messages reçus */
+  const ouvrirJoueur=async id=>{
+    if(persoCh[id]||String(id).startsWith('bot-'))return;
+    persoCh[id]='…';persoCh[id]=await canal(sujet(SALLE,'p:'+id),m=>surJoueur(id,m));
+    const j=S.joueurs.find(x=>x.id===id);if(j)persoCh[id].envoyer(perso(j));
+  };
+  function surEntree(m){
+    if(!m||typeof m!=='object'||!m.id)return;
+    if(m.t==='rejoindre'){
+      if(S.mjMode==='joueur'&&S.mjUid===m.id){ouvrirJoueur(m.id).then(()=>info(m.id,'Tu es maître du jeu de cette salle : tu ne joues pas.'));return;}
+      if(ajouterJoueur(S,m.id,m.nom)){bip(700);ouvrirJoueur(m.id).then(publier);}
+      else ouvrirJoueur(m.id).then(()=>info(m.id,'La partie a commencé ou la salle est pleine.'));
+    }else if(m.t==='salut')publier();
+  }
+  function surJoueur(id,m){
+    if(!m||typeof m!=='object')return;
+    switch(m.t){
+      case'salut':publier();break;
+      case'option':if(repondreScene(S,id,m.opt))publier();break;
+      case'aller':if(choisirDestination(S,id,m.lieu))publier();break;
+      case'applaudir':if(applaudir(S,id,m.cible)){bip(880,.08);publier();}break;
+      case'prop':{const e=proposer(S,id,m.a);if(e)info(id,'Proposition impossible : '+e+'.');else{bip(600);publier();}break;}
+      case'rep':if(repondre(S,m.prop,id,!!m.ok)){bip(m.ok?760:300);publier();}break;
+      case'rompre':if(rompre(S,id))publier();break;
+      case'colis':if(envoyerColis(S,id,m.cible,m.type)){bip(990,.1);publier();}else info(id,'Colis impossible pour l’instant.');break;
+    }
+  }
+  function surMJ(m){
+    if(!m||typeof m!=='object')return;
+    if(m.t==='salut'){S.mj=true;publier();return;}
+    if(m.t!=='cmd')return;
+    if(m.cmd==='lancer')lancer(m.theme);
+    else if(m.cmd==='theme'&&S.phase==='lobby'&&THEMES[m.theme]){S.theme=m.theme;appliquerTheme(S);publier();}
+    else if(m.cmd==='suivant'){if(AVEC_CHRONO.includes(S.phase)&&!enCine)S.fin=1;else if(enCine&&!cine.hidden)cine.click();}
+    else if(m.cmd==='pause'&&S.fin){S.fin+=30000;annoncer(S,'⏸️ Le maître du jeu accorde 30 secondes de plus.');publier();}
+    else if(m.cmd==='bulletin'&&S.phase==='deplacement'){
+      const b={type:m.type,p:1,mj:true},Th=th(S);
+      if(m.type==='cata'){b.zones=Object.keys(Th.lieux).filter(z=>Th.lieux[z].tags.includes('cata')&&ouvert(S,z));if(!b.zones.length)return;}
+      if(m.type==='betes'||m.type==='largage')b.zone=m.lieu&&ouvert(S,m.lieu)?m.lieu:'centre';
+      S.bulletin=b;annoncer(S,'📻 Le maître du jeu modifie le bulletin : '+texteBulletin(S,b));bip(520,.4);publier();
+    }
+    else if(m.cmd==='pv'){const j=S.joueurs.find(j=>j.id===m.cible);if(j&&j.vivant&&['deplacement','scene'].includes(S.phase)){j.pv=Math.max(1,Math.min(j.pvMax,j.pv+(m.d>0?1:-1)));annoncer(S,m.d>0?'✨ Les sponsors soignent '+j.nom+' (+1 PV).':'⚡ Coup du sort : '+j.nom+' perd 1 PV.');publier();}}
+    else if(m.cmd==='colis'){if(envoyerColis(S,'mj',m.cible,m.type))publier();}
+  }
 
   const chrono=h('div',{class:'chrono'});
   setInterval(()=>{
     chrono.textContent=chronoTxt(S);
+    if(S.joueurs.some(j=>j.bot))botsAgir();
     const fini=S.fin&&Date.now()>=S.fin,presque=()=>{if(S.fin-Date.now()>3000){S.fin=Date.now()+2500;publier();}};
     if(enCine)return;
     if(S.phase==='pre'){if(fini)finEtape();else if(tous('rep'))presque();}
@@ -430,17 +599,27 @@ function arene(){
     const l=S.joueurs.slice().sort((a,b)=>(b.vivant-a.vivant)||(b.pop-a.pop));
     return h('aside',{class:'colonne'},
       h('div',{class:'bloc colonne',style:'gap:6px'},h('h3',{},'Tributs ('+S.joueurs.filter(j=>j.vivant).length+'/'+S.joueurs.length+')'),
-        l.length?l.map(j=>ligneTribut(S,j,{pret:pret(j)})):h('div',{class:'petit'},'Personne pour l’instant.')),
+        l.length?l.map(j=>{const ligne=ligneTribut(S,j,{pret:pret(j)});if(j.bot)ligne.querySelector('.nom').prepend('🤖 ');
+          if(S.phase==='lobby')ligne.append(h('button',{class:'mini danger',title:'Retirer',onclick:()=>retirer(j.id)},'✕'));return ligne;}):h('div',{class:'petit'},'Personne pour l’instant.')),
       S.phase!=='lobby'&&h('div',{class:'bloc'},h('h3',{style:'margin-bottom:6px'},'En direct'),filEl(S,7)));
   }
   function centre(){
     const Th=th(S);
-    if(S.phase==='lobby')return h('div',{class:'colonne'},
-      h('div',{class:'bloc'},h('h3',{},'Choisir l’univers'),h('div',{class:'grille',style:'margin-top:10px'},
-        Object.values(THEMES).map(t=>h('button',{class:S.theme===t.id?'sel':'',onclick:()=>{S.theme=t.id;appliquerTheme(S);publier();}},h('b',{},t.titre),h('br'),h('span',{style:'font-size:.85em'},t.accroche))))),
-      carteMonde(S),legendeCarte(),
-      h('div',{class:'bloc petit'},'Tributs : ',h('span',{style:'color:var(--glace);word-break:break-all'},lien('joueur')),h('br'),'Maître du jeu : ',h('span',{style:'color:var(--glace);word-break:break-all'},lien('mj')),h('br'),'Faux joueurs (test) : ',h('span',{style:'color:var(--glace);word-break:break-all'},lien('bot')+'&n=6')),
-      h('div',{class:'ligne'},h('button',{class:'primaire',disabled:S.joueurs.length<2,onclick:()=>lancer(S.theme)},'Lancer la Moisson ('+S.joueurs.length+' tributs)'),h('button',{onclick:()=>navigator.clipboard&&navigator.clipboard.writeText(lien('joueur'))},'Copier le lien tributs')));
+    if(S.phase==='lobby'){
+      const humains=S.joueurs.filter(j=>!j.bot);
+      return h('div',{class:'colonne'},
+        h('div',{class:'bloc'},h('h3',{},'Salle « '+(S.nomSalle||SALLE)+' »'),h('p',{class:'petit'},'Les joueurs la trouvent dans la liste des salles en ligne, sur la page d’accueil, et entrent avec un pseudo.'),
+          h('div',{class:'grille',style:'margin-top:10px'},Object.values(THEMES).map(t=>h('button',{class:S.theme===t.id?'sel':'',onclick:()=>{S.theme=t.id;appliquerTheme(S);publier();}},h('b',{},t.titre),h('br'),h('span',{style:'font-size:.85em'},t.accroche))))),
+        h('div',{class:'bloc colonne',style:'gap:8px'},h('h3',{},'🎙️ Maître du jeu'),
+          h('div',{class:'ligne'},
+            h('button',{class:S.mjMode==='admin'?'sel':'',onclick:()=>changerMJ('admin')},'Moi'),
+            h('button',{class:S.mjMode==='auto'?'sel':'',onclick:()=>changerMJ('auto')},'Automatique'),
+            humains.length?h('select',{'data-garde':'1',onchange:e=>{if(e.target.value)changerMJ('joueur',e.target.value);e.target.blur();}},h('option',{value:''},S.mjMode==='joueur'?'Joueur nommé ✔':'Nommer un joueur…'),humains.map(j=>h('option',{value:j.id},j.nom))):null),
+          h('div',{class:'petit'},S.mjMode==='admin'?'C’est toi : ouvre le pupitre MJ depuis l’espace admin.':S.mjMode==='auto'?'Le jeu relance l’action tout seul (événements, colis). La vraie IA Claude viendra plus tard.':'Un joueur nommé est MJ : il ouvre le pupitre depuis son téléphone et ne joue pas.')),
+        h('div',{class:'bloc colonne',style:'gap:8px'},h('h3',{},'🤖 Bots (pour compléter ou tester)'),h('div',{class:'ligne'},h('button',{onclick:ajouterBot},'+1 bot'),h('button',{onclick:()=>{for(let i=0;i<3;i++)ajouterBot();}},'+3 bots'))),
+        carteMonde(S),legendeCarte(),
+        h('button',{class:'primaire',disabled:S.joueurs.length<2,onclick:()=>lancer(S.theme)},'Lancer la Moisson ('+S.joueurs.length+' tributs)'));
+    }
     if(S.phase==='defile'){
       const j=S.joueurs[S.defileIdx]||S.joueurs[0],n=(S.applaudi[j.id]||[]).length;
       return h('div',{class:'bloc vedette colonne',style:'justify-content:center'},
@@ -476,13 +655,21 @@ function arene(){
       ['deplacement','scene'].includes(S.phase)&&h('div',{class:'ligne'},h('button',{onclick:()=>{S.fin=1;}},'Passer à la suite'),h('button',{onclick:()=>{S.fin+=30000;publier();}},'+30 s')));
   }
   function rendre(){
+    if(gardeFocus())return;
     appliquerTheme(S);
     app.replaceChildren(h('div',{class:'arene'},
-      h('header',{},h('h1',{},th(S).titre),h('div',{},h('div',{},phaseTxt(S)),h('div',{class:'petit'},'Salle '+SALLE+(S.mj?' · MJ connecté':''))),chrono),
+      h('header',{},h('h1',{},th(S).titre),h('div',{},h('div',{},phaseTxt(S)),h('div',{class:'petit'},(S.nomSalle||SALLE)+(S.mj?' · MJ connecté':''))),chrono),
       centre(),panneau()));
     chrono.textContent=chronoTxt(S);
   }
-  rendre();publier();
+
+  // Ouverture des canaux privés (refusés par Supabase si le compte n'est pas admin)
+  rendre();
+  diff=await canal(sujet(SALLE,'diffusion'),null);
+  mjc=await canal(sujet(SALLE,'mj'),surMJ);
+  await canal(sujet(SALLE,'entree'),surEntree);
+  for(const j of S.joueurs)ouvrirJoueur(j.id);
+  majSalle(true);publier();
   // Reprise après rechargement
   if(S.phase==='moisson')etape('appel');
   else if(S.phase==='cinepre'){const i=ETAPES.indexOf(S.etape);if(ETAPES[i+1])etape(ETAPES[i+1]);else nouvelleManche();}
@@ -490,16 +677,28 @@ function arene(){
 }
 
 /* ---------- Tribut (téléphone) ---------- */
-function joueur(){
-  let id=memo.lire('jeux-id');if(!id){id=Math.random().toString(36).slice(2,10);memo.ecrire('jeux-id',id);}
-  let S=null,P=null,nom=memo.lire('jeux-nom')||'',refuse=false,colisCible='',colisType='soin';
-  const T=transport(SALLE,m=>{
+async function joueur(){
+  let id,S=null,P=null,nom=memo.lire('jeux-nom')||'',refuse=false,colisCible='',colisType='soin',salle=null;
+  const erreur=t=>app.replaceChildren(h('div',{class:'page'},h('h2',{},'Les Jeux'),h('p',{},t),h('a',{href:'?'+(LOCAL?'local=1':''),style:'color:var(--secours)'},'← Liste des salles')));
+  if(LOCAL){id=memo.lire('jeux-id');if(!id){id=Math.random().toString(36).slice(2,10);memo.ecrire('jeux-id',id);}}
+  else{
+    app.replaceChildren(h('div',{class:'page'},h('p',{class:'petit'},'Connexion…')));
+    try{id=(await sessionJoueur()).user.id;}catch(e){return erreur('Connexion impossible : '+e.message);}
+    salle=await lireSalle(SALLE);
+    if(!salle)return erreur('Cette salle n’existe pas ou n’est plus en ligne.');
+    setInterval(async()=>{const x=await lireSalle(SALLE);if(x){const avant=salle;salle=x;if(!avant||avant.mj_uid!==x.mj_uid||avant.mj_mode!==x.mj_mode)rendre();}},8000);
+  }
+  const recevoir=m=>{
     if(!m)return;
     if(m.t==='etat'){const avant=S;S=m.S;if(avant&&S.props.some(p=>p.a===id&&!avant.props.some(q=>q.id===p.id))){try{navigator.vibrate&&navigator.vibrate(200);}catch(e){}}if(!gardeFocus())rendre();}
     else if(m.t==='perso'&&m.id===id){const avant=P;P=m;if(avant&&!avant.scene&&P.scene){try{navigator.vibrate&&navigator.vibrate(120);}catch(e){}}if(!gardeFocus())rendre();}
     else if(m.t==='info'&&m.id===id){if(/commencé|pleine/.test(m.txt))refuse=true;toast(m.txt);rendre();}
-  });
-  const env=m=>T.envoyer(Object.assign({id},m));
+  };
+  await canal(sujet(SALLE,'diffusion'),recevoir);
+  const pc=await canal(sujet(SALLE,'p:'+id),recevoir);
+  const ent=await canal(sujet(SALLE,'entree'),null);
+  const env=m=>pc.envoyer(Object.assign({id},m));
+  const suisMJ=()=>!LOCAL&&salle&&salle.mj_mode==='joueur'&&salle.mj_uid===id;
 
   function panneauAlliances(moi){
     if(S.phase!=='pre'||!moi.vivant)return null;
@@ -550,13 +749,14 @@ function joueur(){
   function rendre(){
     if(S)appliquerTheme(S);
     const page=(...c)=>app.replaceChildren(h('div',{class:'page'},h('h2',{},S?th(S).titre:'Les Jeux'),...c));
-    if(!S)return page(h('p',{class:'petit'},'Salle '+SALLE+' : connexion à l’arène… L’écran arène doit être ouvert.'));
+    if(!S)return page(h('p',{class:'petit'},(salle?'Salle « '+salle.nom+' »':'Salle '+SALLE)+' : en attente de l’arène. L’hôte doit l’avoir ouverte.'));
+    if(suisMJ())return page(h('div',{class:'bloc colonne',style:'gap:10px'},h('h3',{},'🎙️ Tu es maître du jeu'),h('p',{class:'petit'},'L’hôte t’a nommé MJ de la salle « '+salle.nom+' ». Tu vois tout et tu pilotes les événements, mais tu ne joues pas.'),h('button',{class:'primaire',onclick:()=>{location.search='?salle='+SALLE+'&role=mj';}},'Ouvrir le pupitre MJ')));
     const pub=S.joueurs.find(j=>j.id===id);
     if(!pub){
       if(S.phase!=='lobby'||refuse)return page(h('p',{},'La partie a déjà commencé (ou la salle est pleine). Regarde le stream en attendant la prochaine.'));
       return page(h('p',{class:'petit'},'Salle '+SALLE+' : choisis ton nom de tribut.'),
         h('input',{placeholder:'Ton nom',maxlength:16,value:nom,'data-garde':'1',oninput:e=>nom=e.target.value}),
-        h('button',{class:'primaire',onclick:()=>{if(nom.trim()){memo.ecrire('jeux-nom',nom);env({t:'rejoindre',nom});}}},'Se porter volontaire'));
+        h('button',{class:'primaire',onclick:()=>{if(nom.trim()){memo.ecrire('jeux-nom',nom);ent.envoyer({t:'rejoindre',id,nom:nom.trim()});}}},'Se porter volontaire'));
     }
     const moi=P&&P.moi?P.moi:pub;
     const carteEnCours=S.carte&&h('div',{class:'bloc',style:'text-align:center'},h('div',{style:'font-size:2rem'},S.carte.ico),h('b',{},S.carte.titre),h('p',{class:'petit'},S.carte.texte));
@@ -574,19 +774,20 @@ function joueur(){
     if(S.phase==='scene'&&P&&P.scene)return page(sceneEl(P.scene,moi.rep,o=>{env({t:'option',opt:o});moi.rep=o;rendre();}),fiche(S,moi,false));
     return page(h('p',{style:'font-size:1.2rem'},'👀 Regarde l’écran de l’arène.'),resultatEl(moi.resultat),carteEnCours,fiche(S,moi,S.phase==='moisson'));
   }
-  rendre();env({t:'salut',role:'joueur'});
-  setInterval(()=>{if(!S)env({t:'salut',role:'joueur'});},2000);
+  rendre();const salut=()=>{env({t:'salut'});ent.envoyer({t:'salut',id});};salut();
+  setInterval(()=>{if(!S||(!P&&S.joueurs.some(j=>j.id===id)))salut();},2500);
 }
 
 /* ---------- Maître du jeu : voit tout ---------- */
-function mj(){
-  let S=null,lieuEv='centre',colisCible='',colisType='soin';
-  const T=transport(SALLE,m=>{if(m&&m.t==='mj'){S=m.S;if(!gardeFocus())rendre();}});
+async function mj(){
+  let S=null,lieuEv='centre',colisCible='',colisType='soin',refus=false;
+  if(!LOCAL){const s=await session();if(!s)return app.replaceChildren(h('div',{class:'page'},h('h2',{},'Pupitre MJ'),h('p',{},'Réservé au maître du jeu. Connecte-toi dans l’espace admin, ou ouvre le pupitre depuis ton téléphone si l’hôte t’a nommé MJ.'),h('a',{href:'?role=admin',style:'color:var(--secours)'},'Espace admin')));}
+  const T=await canal(sujet(SALLE,'mj'),m=>{if(m&&m.t==='mj'){S=m.S;if(!gardeFocus())rendre();}},st=>{if(st==='CHANNEL_ERROR'&&!S){refus=true;rendre();}});
   const cmd=(c,extra)=>T.envoyer(Object.assign({t:'cmd',cmd:c},extra||{}));
   const chrono=h('span',{class:'chrono',style:'font-size:1.4rem'});
   setInterval(()=>{if(S)chrono.textContent=chronoTxt(S);},500);
   function rendre(){
-    if(!S){app.replaceChildren(h('div',{class:'page'},h('h2',{},'Pupitre MJ · salle '+SALLE),h('p',{class:'petit'},'Connexion à l’arène… L’écran arène doit être ouvert.')));return;}
+    if(!S){app.replaceChildren(h('div',{class:'page'},h('h2',{},'Pupitre MJ'),h('p',{class:'petit'},refus?'Accès refusé : tu n’es pas maître du jeu de cette salle.':'En attente de l’arène. L’hôte doit l’avoir ouverte.')));return;}
     appliquerTheme(S);
     const Th=th(S),nomDe=i=>(S.joueurs.find(j=>j.id===i)||{nom:'?'}).nom,viv=S.joueurs.filter(j=>j.vivant);
     if(!colisCible||!viv.some(j=>j.id===colisCible))colisCible=viv[0]?viv[0].id:'';
@@ -634,79 +835,7 @@ function mj(){
   setInterval(()=>{if(!S)T.envoyer({t:'salut',role:'mj'});},2000);
 }
 
-/* ---------- Faux joueurs : N bots qui jouent toutes les phases par le vrai réseau ---------- */
-function bots(){
-  const N=Math.max(1,Math.min(9,parseInt(Q.get('n'),10)||5)),RAPIDE=Q.get('rapide')==='1';
-  const NOMS=['Marmotte','Yéti','Chamois','Bouquetin','Gypaète','Lagopède','Hermine','Tétras','Isard'];
-  const B=NOMS.slice(0,N).map((nom,i)=>({id:'bot-'+SALLE+'-'+i,nom,fait:{},dernier:'—',P:null}));
-  const hasard=t=>t[Math.floor(Math.random()*t.length)];
-  const delai=(a,b)=>RAPIDE?100+Math.random()*400:a+Math.random()*(b-a);
-  let S=null;
-  const T=transport(SALLE,m=>{
-    if(!m)return;
-    if(m.t==='etat'){S=m.S;reagir();}
-    else if(m.t==='perso'){const b=B.find(x=>x.id===m.id);if(b){b.P=m;reagir();}}
-  });
-  const env=(b,m)=>T.envoyer(Object.assign({id:b.id},m));
-  const une=(b,cle,fn,a,c)=>{if(b.fait[cle])return;b.fait[cle]=1;setTimeout(()=>{if(S)fn();},delai(a,c));};
-  function choisirOption(b){
-    const sc=b.P&&b.P.scene,moi=b.P&&b.P.moi;if(!sc||!moi)return null;
-    const ok=sc.options.filter(o=>o.dispo);
-    if(sc.type==='rencontre'){
-      const autre=S.joueurs.find(x=>x.id===sc.avec)||{};
-      if(sc.allie)return Math.random()<.05?'trahir':hasard(['equipe','veiller']);
-      if(moi.ennemis.includes(sc.avec))return moi.pv>=3?'attaquer':'fuir';
-      if(moi.pv<=1)return hasard(['fuir','cacher']);
-      const x=Math.random(),agr=moi.stats.force>=(autre.stats?autre.stats.agilite:3)?.45:.3;
-      return x<agr?'attaquer':x<agr+.3?'main':x<agr+.45?'cacher':'fuir';
-    }
-    const util=ok.find(o=>o.id==='objet');if(util)return util.id;
-    const sur=ok.filter(o=>!/très risqué/.test(o.tag));
-    return hasard(sur.length&&Math.random()<.7?sur:ok).id;
-  }
-  function choisirLieu(b){
-    const moi=b.P.moi,acc=accessibles(S,moi),bl=S.bulletin||{};
-    const risque=z=>(bl.type==='cata'&&(bl.zones||[]).includes(z)&&!moi.objets.includes('anti_cata'))||S.fermeture===z||(bl.type==='betes'&&bl.zone===z&&moi.stats.agilite<4);
-    let l=acc.filter(z=>!risque(z));if(!l.length)l=acc;
-    if(bl.type==='global'&&!moi.objets.includes('anti_global')){const abri=l.find(z=>th(S).lieux[z].tags.includes('abri'));if(abri)return abri;}
-    if(bl.type==='largage'&&l.includes(bl.zone)&&Math.random()<.6)return bl.zone;
-    if(b.P.indices.length&&moi.stats.force>=4&&Math.random()<.4){const t=b.P.indices.find(z=>l.includes(z));if(t)return t;}
-    return Math.random()<.25&&l.includes(moi.zone)?moi.zone:hasard(l);
-  }
-  function reagir(){
-    if(!S)return;
-    B.forEach(b=>{
-      const j=S.joueurs.find(x=>x.id===b.id);
-      if(S.phase==='lobby'){b.fait={};if(!j)une(b,'rej',()=>env(b,{t:'rejoindre',nom:b.nom}),200,1500);return;}
-      if(!j)return;
-      const cleMoment=S.phase+'|'+S.etape+'|'+S.manche;
-      if(S.phase==='defile'){const c=S.joueurs[S.defileIdx];if(c&&c.id!==b.id&&Math.random()<.65)une(b,'app'+c.id,()=>env(b,{t:'applaudir',cible:c.id}),800,4000);else b.fait['app'+(c&&c.id)]=1;}
-      if(!j.vivant){
-        if(['deplacement','scene'].includes(S.phase)&&j.colis>0)une(b,'colis'+S.manche,()=>{if(Math.random()<.5){const v=S.joueurs.filter(x=>x.vivant);if(v.length){const c=hasard(v);env(b,{t:'colis',cible:c.id,type:hasard(COLIS)});b.dernier='colis pour '+c.nom;rendre();}}},3000,15000);
-        return;
-      }
-      if(['pre','scene'].includes(S.phase)&&b.P&&b.P.scene&&!j.pret)une(b,'opt'+cleMoment,()=>{const o=choisirOption(b);if(o){env(b,{t:'option',opt:o});b.dernier=b.P.scene.titre+' → '+(b.P.scene.options.find(x=>x.id===o)||{}).txt;rendre();}},2000,15000);
-      if(S.phase==='deplacement'&&b.P&&!j.pret)une(b,'dep'+S.manche,()=>{const z=choisirLieu(b);env(b,{t:'aller',lieu:z});b.dernier='va à '+lieuNom(S,z);rendre();},1500,12000);
-      if(S.phase==='pre'){
-        S.props.filter(p=>p.a===b.id).forEach(p=>une(b,'rep'+p.id,()=>{const a=S.joueurs.find(x=>x.id===p.de);const ok=!!a&&Math.random()<.45+.05*a.stats.charisme;env(b,{t:'rep',prop:p.id,ok});b.dernier=(ok?'accepte':'refuse')+' l’alliance de '+(a?a.nom:'?');rendre();},1500,7000));
-        if(['entr1','entr2','evaluation'].includes(S.etape))une(b,'prop'+S.etape,()=>{if(Math.random()<.35){const c=S.joueurs.filter(x=>x.vivant&&x.id!==b.id&&!raisonRefusProposition(S,j,x));if(c.length){const x=hasard(c);env(b,{t:'prop',a:x.id});b.dernier='propose une alliance à '+x.nom;rendre();}}},2000,12000);
-      }
-    });
-    rendre();
-  }
-  function rendre(){
-    if(S)appliquerTheme(S);
-    app.replaceChildren(h('div',{class:'page'},
-      h('h2',{},'Faux joueurs · salle '+SALLE),
-      h('p',{class:'petit'},S?phaseTxt(S):'Connexion à l’arène… L’écran arène doit être ouvert.'),
-      B.map(b=>{const m=S&&S.joueurs.find(j=>j.id===b.id);return h('div',{class:'bloc'},h('strong',{},b.nom),' ',m?h('span',{class:'coeurs'},m.vivant?coeurs(m):'✝'):h('span',{class:'petit'},'pas encore inscrit'),m&&m.district?h('span',{class:'petit'},' · '+m.district+(b.P&&b.P.moi&&m.vivant?' · '+lieuNom(S,b.P.moi.zone):'')):null,h('div',{class:'petit'},b.dernier));}),
-      h('p',{class:'petit'},'Garde cet onglet ouvert pendant la partie. Les bots occupent '+N+' places sur '+MAX_JOUEURS+'.')));
-  }
-  rendre();T.envoyer({t:'salut',role:'bot'});
-  setInterval(()=>{if(!S)T.envoyer({t:'salut',role:'bot'});},2000);
-}
-
-if(!SALLE||!ROLE)accueil();else if(ROLE==='arene')arene();else if(ROLE==='mj')mj();else if(ROLE==='bot')bots();else joueur();
+if(ROLE==='admin')admin();else if(!SALLE||!ROLE)accueil();else if(ROLE==='arene')arene();else if(ROLE==='mj')mj();else joueur();
 </script>
 </body>
 </html>
