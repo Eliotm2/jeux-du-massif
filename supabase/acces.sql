@@ -73,6 +73,12 @@ create policy "jeux : lire" on realtime.messages
     and (
       (select public.est_admin())
       or (
+        -- rejoindre un canal exige un droit de lecture, même pour seulement y écrire
+        (select realtime.topic()) like 'jeux:%:entree'
+        and exists (select 1 from public.salles s
+                    where s.code = split_part((select realtime.topic()), ':', 2) and s.statut = 'ouverte')
+      )
+      or (
         (select realtime.topic()) like 'jeux:%:diffusion'
         and exists (select 1 from public.salles s
                     where s.code = split_part((select realtime.topic()), ':', 2) and s.statut <> 'fermee')
