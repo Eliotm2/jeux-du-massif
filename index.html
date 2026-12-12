@@ -247,7 +247,7 @@ if(typeof module!=='undefined')module.exports={ZONES,OBJETS,ACTIONS,alea,pioche,
 /* ===== Interface : arène (hôte), joueur, maître du jeu ===== */
 const Q=new URLSearchParams(location.search);
 const ROLE=Q.get('role'),SALLE=(Q.get('salle')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
-const DUREE_CHOIX=90000;
+const DUREE_CHOIX=90000,LOCAL=Q.get('local')==='1';
 const app=document.getElementById('app'),cine=document.getElementById('cine');
 
 function h(tag,attrs,...enfants){
@@ -266,7 +266,7 @@ const lien=role=>location.origin+location.pathname+'?salle='+SALLE+'&role='+role
    Sans CONFIG : entre onglets du même navigateur, pour tester. */
 const CONFIG={url:'https://avdudlzycwrxcdupkgdc.supabase.co',cle:'sb_publishable_7ij_WTjvEpJx6lVMR2z9Xg_kv8gpR5K'}; // URL du projet Supabase et clé « publishable »
 function transport(salle,recevoir){
-  if(CONFIG.url&&CONFIG.cle&&window.supabase){
+  if(!LOCAL&&CONFIG.url&&CONFIG.cle&&window.supabase){
     const canal=window.supabase.createClient(CONFIG.url,CONFIG.cle).channel('massif-'+salle);
     let pret=false;const attente=[];
     const emettre=m=>canal.send({type:'broadcast',event:'m',payload:m});
@@ -312,7 +312,8 @@ function accueil(){
     champ,
     h('button',{class:'primaire',onclick:()=>aller('arene')},'Ouvrir l’arène (écran à streamer)'),
     h('button',{onclick:()=>aller('joueur')},'Rejoindre comme joueur'),
-    h('button',{onclick:()=>aller('mj')},'Pupitre du maître du jeu')));
+    h('button',{onclick:()=>aller('mj')},'Pupitre du maître du jeu'),
+    h('button',{onclick:()=>aller('bot')},'Faux joueurs (pour tester)')));
 }
 
 /* ---------- Arène : c'est elle qui détient la partie ---------- */
@@ -386,7 +387,8 @@ function arene(){
           h('div',{class:'jeton',style:'width:26px;height:26px;font-size:.7rem;background:'+j.couleur},j.nom.slice(0,2).toUpperCase()),
           h('div',{class:'nom'},j.nom),h('div',{class:'coeurs'},j.vivant?coeurs(j):'✝'),
           S.phase==='choix'&&j.vivant&&h('div',{class:'pastille'+(j.choix?' pret':''),title:j.choix?'A choisi':'Réfléchit'}))):h('div',{class:'petit'},'Personne pour l’instant.'),
-        S.phase==='lobby'&&h('div',{class:'petit',style:'margin-top:8px'},'Lien joueurs : ',h('br'),h('span',{style:'word-break:break-all;color:var(--glace)'},lien('joueur')))),
+        S.phase==='lobby'&&h('div',{class:'petit',style:'margin-top:8px'},'Lien joueurs : ',h('br'),h('span',{style:'word-break:break-all;color:var(--glace)'},lien('joueur'))),
+        S.phase==='lobby'&&h('div',{class:'petit',style:'margin-top:8px'},'Faux joueurs (test) : ',h('br'),h('span',{style:'word-break:break-all;color:var(--glace)'},lien('bot')+'&n=6'))),
       h('div',{class:'barre'},
         S.phase==='lobby'&&h('button',{class:'primaire',disabled:S.joueurs.length<2,onclick:lancer},'Lancer la partie ('+S.joueurs.length+' joueurs)'),
         S.phase==='choix'&&h('button',{onclick:resoudreMaintenant},'Résoudre maintenant'),
@@ -475,7 +477,65 @@ function mj(){
   setInterval(()=>{if(!S)T.envoyer({t:'salut',role:'mj'});},2000);
 }
 
-if(!SALLE||!ROLE)accueil();else if(ROLE==='arene')arene();else if(ROLE==='mj')mj();else joueur();
+/* ---------- Faux joueurs : N bots qui jouent par le vrai réseau (pour tester sans copains) ---------- */
+function bots(){
+  const N=Math.max(1,Math.min(9,parseInt(Q.get('n'),10)||5)),RAPIDE=Q.get('rapide')==='1';
+  const NOMS=['Marmotte','Yéti','Chamois','Bouquetin','Gypaète','Lagopède','Hermine','Tétras','Isard'];
+  const B=NOMS.slice(0,N).map((nom,i)=>({id:'bot-'+SALLE+'-'+i,nom,manche:-1,dernier:'—'}));
+  const pioche=t=>t[Math.floor(Math.random()*t.length)];
+  let S=null;
+  const T=transport(SALLE,m=>{if(m&&m.t==='etat'){S=m.S;reagir();}});
+  const moiDe=b=>S&&S.joueurs.find(j=>j.id===b.id);
+
+  function decider(b){
+    const moi=moiDe(b),bl=S.bulletin||{},ouvertes=ZONES.map(z=>z.id).filter(z=>!S.fermees.includes(z));
+    let zones=ouvertes.slice();
+    if(bl.type==='avalanche'&&!moi.objets.includes('dva'))zones=zones.filter(z=>z!=='crete'&&z!=='glacier');
+    if(bl.type==='tempete'&&!moi.objets.includes('thermos')&&ouvertes.includes('refuge'))zones=['refuge'];
+    if(bl.type==='largage'&&ouvertes.includes(bl.zone)&&Math.random()<.6)zones=[bl.zone];
+    if(!zones.length)zones=ouvertes;
+    let zone=pioche(zones),cible=null;
+    const r=Math.random(),autres=S.joueurs.filter(j=>j.vivant&&j.id!==b.id);
+    let action=r<.4?'fouiller':r<.6?'cacher':r<.85?'attaquer':'allier';
+    if((action==='attaquer'||action==='allier')&&!autres.length)action='fouiller';
+    if(action==='attaquer'||action==='allier'){
+      cible=pioche(autres);
+      if(ouvertes.includes(cible.zone)&&!(zones.length<ouvertes.length&&!zones.includes(cible.zone)))zone=cible.zone; // on va là où la cible était
+    }
+    return{zone,action,cible:cible?cible.id:null,nomCible:cible?cible.nom:''};
+  }
+  function jouer(b){
+    const moi=moiDe(b);
+    if(!S||S.phase!=='choix'||S.manche!==b.manche||!moi||!moi.vivant||moi.pret)return;
+    const c=decider(b);
+    T.envoyer({t:'choix',id:b.id,choix:{zone:c.zone,action:c.action,cible:c.cible}});
+    b.dernier='manche '+S.manche+' : '+c.action+(c.nomCible?' → '+c.nomCible:'')+' ('+zoneNom(c.zone)+')';
+    rendre();
+  }
+  function reagir(){
+    B.forEach(b=>{
+      const moi=moiDe(b);
+      if(S.phase==='lobby'){b.manche=-1;if(!moi)T.envoyer({t:'rejoindre',id:b.id,nom:b.nom});}
+      else if(moi&&moi.vivant&&S.phase==='choix'&&b.manche!==S.manche){
+        b.manche=S.manche;
+        setTimeout(()=>jouer(b),RAPIDE?150+Math.random()*500:2000+Math.random()*9000);
+      }
+    });
+    rendre();
+  }
+  function rendre(){
+    const phases={lobby:'En attente du lancement par l’arène',intro:'Ouverture',choix:'Manche '+(S&&S.manche)+' : les bots choisissent',resolution:'Résolution',fin:'Partie terminée'};
+    app.replaceChildren(h('div',{class:'page'},
+      h('h2',{},'Faux joueurs · salle '+SALLE),
+      h('p',{class:'petit'},S?phases[S.phase]:'Connexion à l’arène… L’écran arène doit être ouvert.'),
+      B.map(b=>{const m=moiDe(b);return h('div',{class:'bloc'},h('strong',{},b.nom),' ',m?h('span',{class:'coeurs'},m.vivant?coeurs(m):'✝'):h('span',{class:'petit'},'pas encore inscrit'),h('div',{class:'petit'},b.dernier));}),
+      h('p',{class:'petit'},'Garde cet onglet ouvert pendant la partie. Les bots occupent '+N+' places sur '+MAX_JOUEURS+'.')));
+  }
+  rendre();T.envoyer({t:'salut',role:'bot'});
+  setInterval(()=>{if(!S)T.envoyer({t:'salut',role:'bot'});},2000);
+}
+
+if(!SALLE||!ROLE)accueil();else if(ROLE==='arene')arene();else if(ROLE==='mj')mj();else if(ROLE==='bot')bots();else joueur();
 </script>
 </body>
 </html>
