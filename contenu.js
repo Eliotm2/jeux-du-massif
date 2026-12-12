@@ -12,20 +12,21 @@ const CHEMINS=[['centre','n1'],['centre','n2'],['centre','e1'],['centre','s3'],[
   ['n1','n2'],['n2','n3'],['n3','n4'],['n4','e1'],['e1','e2'],['e2','e3'],['e3','s1'],['s1','s2'],['s2','o3'],['o3','o2'],['o2','o1'],['o1','n1'],['s2','s3'],['s3','s1'],['o2','s3']];
 const FERMETURE_ORDRE=['n3','e2','o1','s1','n4','o3'];
 
-const STATS=[['force','💪','Force'],['agilite','🤸','Agilité'],['endurance','❤️','Endurance'],['discretion','🥷','Discrétion'],['charisme','✨','Charisme']];
+const CARACS=[['sante','❤️','Santé'],['soutiens','📣','Soutiens'],['force','💪','Force'],['agilite','🤸','Agilité'],['survie','🏕️','Survie'],['discretion','🥷','Discrétion'],['charisme','✨','Charisme']];
+const STATS=[['force','💪','Force'],['agilite','🤸','Agilité'],['survie','🏕️','Survie'],['discretion','🥷','Discrétion'],['charisme','✨','Charisme']];
 const SAVOIRS={grimper:'grimper',survie:'survivre (eau, plantes)',camouflage:'te camoufler',pieges:'poser des pièges',soins:'soigner les blessures'};
 const ARCHETYPES=[
-  {id:'brute',nom:'La Brute',stats:{force:7,agilite:2,endurance:4,discretion:1,charisme:1},desc:'Frappe très fort. Impossible à rater dans un buisson.'},
-  {id:'ombre',nom:'L\u2019Ombre',stats:{force:1,agilite:4,endurance:3,discretion:7,charisme:1},desc:'Invisible quand il le veut. Fragile si on le trouve.'},
-  {id:'charmeur',nom:'Le Charmeur',stats:{force:1,agilite:2,endurance:3,discretion:2,charisme:7},desc:'Les sponsors l\u2019adorent. Les combats, beaucoup moins.'},
-  {id:'acrobate',nom:'L\u2019Acrobate',stats:{force:2,agilite:7,endurance:2,discretion:3,charisme:1},desc:'Esquive tout, grimpe partout, fuit vite.'},
-  {id:'survivant',nom:'Le Survivant',stats:{force:2,agilite:3,endurance:6,discretion:3,charisme:1},desc:'Encaisse, résiste au froid, trouve à boire et à manger.'},
-  {id:'chasseur',nom:'Le Chasseur',stats:{force:4,agilite:4,endurance:2,discretion:4,charisme:1},desc:'Ni le plus fort ni le plus discret, mais redoutable partout.'}
+  {id:'brute',nom:'La Brute',stats:{force:7,agilite:2,survie:4,discretion:1,charisme:1},desc:'Frappe très fort. Impossible à rater dans un buisson.'},
+  {id:'ombre',nom:'L\u2019Ombre',stats:{force:1,agilite:4,survie:3,discretion:7,charisme:1},desc:'Invisible quand il le veut. Fragile si on le trouve.'},
+  {id:'charmeur',nom:'Le Charmeur',stats:{force:1,agilite:2,survie:3,discretion:2,charisme:7},desc:'Les sponsors l\u2019adorent. Les combats, beaucoup moins.'},
+  {id:'acrobate',nom:'L\u2019Acrobate',stats:{force:2,agilite:7,survie:2,discretion:3,charisme:1},desc:'Esquive tout, grimpe partout, fuit vite.'},
+  {id:'survivant',nom:'Le Survivant',stats:{force:2,agilite:3,survie:6,discretion:3,charisme:1},desc:'Encaisse, résiste au froid, trouve à boire et à manger.'},
+  {id:'chasseur',nom:'Le Chasseur',stats:{force:4,agilite:4,survie:2,discretion:4,charisme:1},desc:'Ni le plus fort ni le plus discret, mais redoutable partout.'}
 ];
 const TRAITS=[
   {id:'vertige',nom:'Vertige',desc:'−2 à tous les tests dans les lieux en hauteur 🔭.'},
-  {id:'insomniaque',nom:'Insomniaque',desc:'La nuit, chaque soin te rend 1 PV de plus.'},
-  {id:'gourmand',nom:'Gourmand',desc:'Ta faim baisse deux fois plus vite.'},
+  {id:'insomniaque',nom:'Insomniaque',desc:'La nuit, chaque repos te soigne davantage.'},
+  {id:'gourmand',nom:'Gourmand',desc:'Ta Survie fond plus vite : il te faut manger souvent.'},
   {id:'rancunier',nom:'Rancunier',desc:'+2 en attaque contre ceux qui t\u2019ont déjà frappé.'},
   {id:'chanceux',nom:'Chanceux',desc:'Une fois dans la partie, ton premier échec devient une réussite.'},
   {id:'peureux',nom:'Peureux',desc:'+3 pour fuir, mais −1 en attaque.'},
@@ -73,7 +74,7 @@ const THEMES={
       {nom:'Grotte de cristal',amb:'Des cristaux géants luisent dans le noir. Quelqu\u2019un a caché du matériel ici.',indice:'des marques à la craie sur un rocher'},
       {nom:'Salle des machines',amb:'Les moteurs du téléphérique dorment. Une caisse d\u2019outils et de vivres attend.',indice:'une clé étiquetée « machinerie »'}
     ],
-    specialites:{'Saint-Gervais':{savoir:'soins',txt:'les thermes : tu sais soigner'},'Chamonix':{savoir:'grimper',txt:'la capitale de l\u2019alpinisme : tu sais grimper'},'Les Contamines':{savoir:'survie',txt:'la vallée sauvage : tu sais survivre'},'Megève':{stat:'charisme',txt:'la station chic : +1 Charisme'},'Les Houches':{savoir:'pieges',txt:'les chasseurs : tu sais poser des pièges'},'Combloux':{savoir:'camouflage',txt:'les forêts : tu sais te camoufler'},'Morzine':{stat:'force',txt:'les bûcherons : +1 Force'},'Flaine':{stat:'agilite',txt:'les freestylers : +1 Agilité'},'La Clusaz':{stat:'endurance',txt:'les fondeurs : +1 Endurance'},'Val Thorens':{stat:'discretion',txt:'la station la plus haute : +1 Discrétion'}},
+    specialites:{'Saint-Gervais':{savoir:'soins',txt:'les thermes : tu sais soigner'},'Chamonix':{savoir:'grimper',txt:'la capitale de l\u2019alpinisme : tu sais grimper'},'Les Contamines':{savoir:'survie',txt:'la vallée sauvage : tu sais survivre'},'Megève':{stat:'charisme',txt:'la station chic : +10 Charisme'},'Les Houches':{savoir:'pieges',txt:'les chasseurs : tu sais poser des pièges'},'Combloux':{savoir:'camouflage',txt:'les forêts : tu sais te camoufler'},'Morzine':{stat:'force',txt:'les bûcherons : +10 Force'},'Flaine':{stat:'agilite',txt:'les freestylers : +10 Agilité'},'La Clusaz':{stat:'survie',txt:'les fondeurs : +10 Survie'},'Val Thorens':{stat:'discretion',txt:'la station la plus haute : +10 Discrétion'}},
     abri:'n1',
     objets:{arme:'un piolet',defense:'des crampons',anti_cata:'un DVA',anti_global:'un thermos',soin:'une trousse de secours',vivres:'des barres de céréales et une gourde'},
     ev:{cata:{nom:'Avalanche',ico:'🌨️',desc:'Un grondement sourd, puis la pente entière se met à glisser vers toi.',cause:'emporté par l’avalanche'},
@@ -124,7 +125,7 @@ const THEMES={
       {nom:'Réserve des carrières',amb:'La planque des tributs de carrière : armes et provisions entassées.',indice:'une carte dessinée sur un morceau de tissu'},
       {nom:'Serre abandonnée',amb:'Une serre en verre brisé, pleine de plantes médicinales.',indice:'des graines étiquetées et une flèche gravée'}
     ],
-    specialites:{'District 1':{stat:'charisme',txt:'le luxe : +1 Charisme'},'District 2':{stat:'force',txt:'les carrières : +1 Force'},'District 3':{savoir:'pieges',txt:'la technologie : tu sais poser des pièges'},'District 4':{savoir:'survie',txt:'la pêche : tu sais survivre'},'District 5':{stat:'endurance',txt:'l\u2019énergie : +1 Endurance'},'District 6':{stat:'agilite',txt:'les transports : +1 Agilité'},'District 7':{savoir:'grimper',txt:'le bois : tu sais grimper'},'District 8':{savoir:'camouflage',txt:'le textile : tu sais te camoufler'},'District 11':{savoir:'soins',txt:'l\u2019agriculture : tu sais soigner'},'District 12':{stat:'discretion',txt:'le charbon : +1 Discrétion'}},
+    specialites:{'District 1':{stat:'charisme',txt:'le luxe : +10 Charisme'},'District 2':{stat:'force',txt:'les carrières : +10 Force'},'District 3':{savoir:'pieges',txt:'la technologie : tu sais poser des pièges'},'District 4':{savoir:'survie',txt:'la pêche : tu sais survivre'},'District 5':{stat:'survie',txt:'l\u2019énergie : +10 Survie'},'District 6':{stat:'agilite',txt:'les transports : +10 Agilité'},'District 7':{savoir:'grimper',txt:'le bois : tu sais grimper'},'District 8':{savoir:'camouflage',txt:'le textile : tu sais te camoufler'},'District 11':{savoir:'soins',txt:'l\u2019agriculture : tu sais soigner'},'District 12':{stat:'discretion',txt:'le charbon : +10 Discrétion'}},
     abri:'o2',
     objets:{arme:'un arc',defense:'un bouclier de fortune',anti_cata:'une gourde pleine',anti_global:'un masque',soin:'un baume cicatrisant',vivres:'des galettes et une outre d\u2019eau'},
     ev:{cata:{nom:'Incendie',ico:'🔥',desc:'Une odeur de fumée, puis un mur de flammes qui avance plus vite que toi.',cause:'pris dans les flammes'},
@@ -140,19 +141,19 @@ const THEMES={
 
 /* ---------- Scènes d'avant-arène (communes aux deux univers, les {mots} viennent du thème) ---------- */
 const POSTES=[
-  {id:'armes',txt:'Le stand des armes',tag:'+1 Force',eff:{stat:{force:1}}},
-  {id:'escalade',txt:'Le mur d’escalade',tag:'+1 Agilité · tu sauras grimper',eff:{stat:{agilite:1},savoir:'grimper'}},
-  {id:'survie',txt:'L’atelier survie',tag:'+1 Endurance · tu sauras trouver eau et plantes',eff:{stat:{endurance:1},savoir:'survie'}},
-  {id:'camouflage',txt:'Le camouflage',tag:'+1 Discrétion · tu sauras te camoufler',eff:{stat:{discretion:1},savoir:'camouflage'}},
+  {id:'armes',txt:'Le stand des armes',tag:'Frapper, lancer, encaisser',eff:{stat:{force:1}}},
+  {id:'escalade',txt:'Le mur d’escalade',tag:'Tu sauras grimper',eff:{stat:{agilite:1},savoir:'grimper'}},
+  {id:'survie',txt:'L’atelier survie',tag:'Tu sauras trouver eau et plantes',eff:{stat:{survie:1},savoir:'survie'}},
+  {id:'camouflage',txt:'Le camouflage',tag:'Tu sauras te camoufler',eff:{stat:{discretion:1},savoir:'camouflage'}},
   {id:'pieges',txt:'Les pièges',tag:'Tu sauras poser des pièges',eff:{savoir:'pieges'}},
   {id:'soins',txt:'Les premiers secours',tag:'Tu sauras soigner',eff:{savoir:'soins'}},
-  {id:'social',txt:'Observer les autres tributs',tag:'+1 Charisme · bon moment pour proposer une alliance',eff:{stat:{charisme:1}}}
+  {id:'social',txt:'Observer les autres tributs',tag:'Bon moment pour proposer une alliance',eff:{stat:{charisme:1}}}
 ];
 const SCENES_PRE={
   appel:{titre:'L’Appel',lieu:'AVANT L’ARÈNE · L’APPEL',texte:'Sur {appel}, tout le monde retient son souffle. Le premier nom tiré n’est pas le tien : c’est celui d’un gamin de douze ans, qui ne bouge plus.',
     options:[
       {id:'volontaire',txt:'Te porter volontaire à sa place',tag:'Le public s’en souviendra',ok:{pop:3,stat:{charisme:1},journal:'Volontaire à l’Appel',txt:'Un silence, puis la foule lève trois doigts vers toi.'}},
-      {id:'digne',txt:'Monter sur l’estrade sans trembler',tag:'Sang-froid',ok:{pop:1,stat:{endurance:1},txt:'Tu ne baisses pas les yeux. Les caméras adorent.'}},
+      {id:'digne',txt:'Monter sur l’estrade sans trembler',tag:'Sang-froid',ok:{pop:1,stat:{survie:1},txt:'Tu ne baisses pas les yeux. Les caméras adorent.'}},
       {id:'observer',txt:'Observer les autres tributs tirés au sort',tag:'Discrétion · repérer les rivaux',ok:{stat:{discretion:1},txt:'Tu retiens les visages. Et qui tremble.'}}
     ]},
   defile:{titre:'Le Défilé',lieu:'AVANT L’ARÈNE · LE DÉFILÉ',texte:'Debout sur {char}, tu remontes l’avenue sous les projecteurs. Des milliers de visages. Des sponsors quelque part.',
@@ -167,7 +168,7 @@ const SCENES_PRE={
     options:[
       {id:'fort',txt:'Montrer ta meilleure caractéristique',tag:'Note selon ton meilleur atout',ok:{note:'fort'}},
       {id:'savoir',txt:'Démontrer un savoir appris à l’entraînement',tag:'Note selon tes savoirs',ok:{note:'savoir'}},
-      {id:'cacher',txt:'Cacher ton jeu',tag:'Note faible, +1 Discrétion : on te sous-estimera',ok:{note:'cacher'}},
+      {id:'cacher',txt:'Cacher ton jeu',tag:'Note faible : on te sous-estimera',ok:{note:'cacher'}},
       {id:'provoquer',txt:'Provoquer les juges',tag:'Quitte ou double',ok:{note:'provoquer'}}
     ]},
   interview1:{titre:'En direct avec {presentateur}',lieu:'AVANT L’ARÈNE · INTERVIEW',texte:'« Alors, dis-nous : qu’est-ce qui te fait croire que tu peux gagner ? » Choisis une façon de te montrer… et garde-la.',
@@ -201,22 +202,22 @@ const SCENES_SOLO=[
       {id:'verifier',txt:'Vérifier s’il est piégé avant de toucher',test:{stat:'discretion',diff:6,savoir:'pieges'},ok:{objet:'hasard',txt:'Un fil tendu. Tu le coupes, et le sac est à toi.'},ko:{txt:'Tu n’oses pas. Le doute gagne.'}},
       {id:'laisser',txt:'Le laisser et rester discret',tag:'Sûr',ok:{cache:true,txt:'Tu t’éloignes sans un bruit.'}}
     ]},
-  {cle:'soif',poids:3,quand:(S,j)=>j.soif<=4,titre:'Soif',texte:'Ta gorge brûle. Tu n’as rien bu depuis des heures. Il y a bien {source}…',
+  {cle:'soif',poids:3,quand:(S,j)=>j.stats.survie<=55,titre:'Soif',texte:'Ta gorge brûle. Tu n’as rien bu depuis des heures. Il y a bien {source}…',
     options:[
-      {id:'boire',txt:'Boire sans attendre',test:{stat:'endurance',diff:6},ok:{pv:1,boire:3,txt:'L\u2019eau est glacée. Tu revis.'},ko:{pv:-1,boire:2,txt:'L\u2019eau était mauvaise. Ton ventre se tord pendant des heures.'}},
-      {id:'chercher',txt:'Chercher une eau plus sûre',test:{stat:'endurance',diff:8,savoir:'survie'},ok:{pv:1,boire:4,txt:'Tu trouves une source claire, cachée sous les pierres.'},ko:{txt:'Rien de mieux. Tu perds du temps.'}},
+      {id:'boire',txt:'Boire sans attendre',test:{stat:'survie',diff:6},ok:{pv:1,boire:3,txt:'L\u2019eau est glacée. Tu revis.'},ko:{pv:-1,boire:2,txt:'L\u2019eau était mauvaise. Ton ventre se tord pendant des heures.'}},
+      {id:'chercher',txt:'Chercher une eau plus sûre',test:{stat:'survie',diff:8,savoir:'survie'},ok:{pv:1,boire:4,txt:'Tu trouves une source claire, cachée sous les pierres.'},ko:{txt:'Rien de mieux. Tu perds du temps.'}},
       {id:'tenir',txt:'Te rationner et rester caché',tag:'Sûr',ok:{cache:true,txt:'Tu serres les dents et tu ne bouges plus.'}}
     ]},
   {cle:'eau',poids:4,quand:(S,j,L)=>L.tags.includes('eau'),titre:'Au bord de l’eau',texte:'L’eau, enfin. Mais c’est aussi là que tout le monde finit par venir.',
     options:[
-      {id:'boire',txt:'Boire et remplir ce que tu peux',tag:'+1 PV',ok:{pv:1,boire:5,trace:true,txt:'Tu bois longtemps. Tes traces de pas restent dans la boue.'}},
+      {id:'boire',txt:'Boire et remplir ce que tu peux',tag:'Repos',ok:{pv:1,boire:5,trace:true,txt:'Tu bois longtemps. Tes traces de pas restent dans la boue.'}},
       {id:'guetter',txt:'Guetter qui vient boire',test:{stat:'discretion',diff:6},ok:{cache:true,revele:true,txt:'Tu observes depuis ta cachette. Tu sais maintenant qui rôde autour.'},ko:{txt:'Personne ne vient. Ou tu ne l’as pas vu.'}},
-      {id:'pecher',txt:'Pêcher ou ramasser de quoi manger',test:{stat:'agilite',diff:6,savoir:'survie'},ok:{pv:1,manger:4,boire:2,stat:{endurance:1},txt:'Tu manges à ta faim pour la première fois depuis le gong.'},ko:{txt:'Tes doigts gèlent. Rien.'}}
+      {id:'pecher',txt:'Pêcher ou ramasser de quoi manger',test:{stat:'agilite',diff:6,savoir:'survie'},ok:{pv:1,manger:4,boire:2,stat:{survie:1},txt:'Tu manges à ta faim pour la première fois depuis le gong.'},ko:{txt:'Tes doigts gèlent. Rien.'}}
     ]},
   {cle:'blessure',poids:5,quand:(S,j)=>j.pv<j.pvMax,titre:'La blessure',texte:'Ta blessure s’est rouverte. Le sang traverse le tissu.',
     options:[
-      {id:'soigner',txt:'Nettoyer et recoudre',test:{stat:'endurance',diff:6,savoir:'soins'},ok:{pv:2,txt:'Ça brûle, mais ça tient.'},ko:{pv:-1,txt:'Tes mains tremblent. Tu aggraves la plaie.'}},
-      {id:'repos',txt:'T’allonger et attendre',tag:'+1 PV si personne ne vient',ok:{pv:1,cache:true,txt:'Tu dors d’un sommeil lourd. Personne ne vient.'}},
+      {id:'soigner',txt:'Nettoyer et recoudre',test:{stat:'survie',diff:6,savoir:'soins'},ok:{pv:2,txt:'Ça brûle, mais ça tient.'},ko:{pv:-1,txt:'Tes mains tremblent. Tu aggraves la plaie.'}},
+      {id:'repos',txt:'T’allonger et attendre',tag:'Repos, si personne ne vient',ok:{pv:1,cache:true,txt:'Tu dors d’un sommeil lourd. Personne ne vient.'}},
       {id:'serrer',txt:'Serrer les dents et continuer',tag:'Sûr',ok:{txt:'Tu ignores la douleur. Pour l’instant.'}}
     ]},
   {cle:'surplomb',poids:3,quand:(S,j,L)=>L.tags.includes('haut'),titre:'Un point haut',texte:'Un surplomb domine les environs. De là-haut, on doit tout voir.',
@@ -227,8 +228,8 @@ const SCENES_SOLO=[
     ]},
   {cle:'nuit',poids:3,nuit:true,titre:'La nuit tombe',texte:'Le froid mord d’un coup. Il faut passer la nuit.',
     options:[
-      {id:'feu',txt:'Allumer {feu}',test:{stat:'endurance',diff:5,savoir:'survie'},ok:{pv:1,trace:true,txt:'La chaleur te sauve. Mais la fumée se voit de loin.'},ko:{trace:true,txt:'Le feu fume sans chauffer. Et se voit de loin.'}},
-      {id:'blottir',txt:'Te blottir sans feu',test:{stat:'endurance',diff:6},ok:{cache:true,txt:'Une nuit glaciale, mais invisible.'},ko:{pv:-1,cache:true,txt:'Tu ne sens plus tes pieds au matin.'}},
+      {id:'feu',txt:'Allumer {feu}',test:{stat:'survie',diff:5,savoir:'survie'},ok:{pv:1,trace:true,txt:'La chaleur te sauve. Mais la fumée se voit de loin.'},ko:{trace:true,txt:'Le feu fume sans chauffer. Et se voit de loin.'}},
+      {id:'blottir',txt:'Te blottir sans feu',test:{stat:'survie',diff:6},ok:{cache:true,txt:'Une nuit glaciale, mais invisible.'},ko:{pv:-1,cache:true,txt:'Tu ne sens plus tes pieds au matin.'}},
       {id:'creuser',txt:'Creuser un abri',test:{stat:'force',diff:6},ok:{cache:true,pv:1,txt:'Un abri sommaire, mais il tient.'},ko:{txt:'Tu t’épuises pour rien.'}}
     ]},
   {cle:'piege',poids:2,titre:'Un passage étroit',texte:'Le seul chemin passe ici, entre deux obstacles. Endroit idéal pour un piège.',
@@ -245,8 +246,8 @@ const SCENES_SOLO=[
     ]},
   {cle:'baies',poids:2,titre:'Des baies',texte:'Ton estomac crie. Il y a {baies} sur un buisson. Comestibles ? Peut-être.',
     options:[
-      {id:'manger',txt:'En manger une poignée',test:{stat:'endurance',diff:7,savoir:'survie'},ok:{pv:1,manger:3,txt:'Sucrées et acides. Tu reprends des forces.'},ko:{pv:-2,txt:'Ta vue se trouble. Tu vomis pendant des heures.'}},
-      {id:'goutter',txt:'En goûter une seule et attendre',test:{stat:'endurance',diff:5},ok:{manger:1,txt:'Rien de grave. Mais pas grand-chose dans le ventre.'},ko:{pv:-1,txt:'Même une seule, c’était trop.'}},
+      {id:'manger',txt:'En manger une poignée',test:{stat:'survie',diff:7,savoir:'survie'},ok:{pv:1,manger:3,txt:'Sucrées et acides. Tu reprends des forces.'},ko:{pv:-2,txt:'Ta vue se trouble. Tu vomis pendant des heures.'}},
+      {id:'goutter',txt:'En goûter une seule et attendre',test:{stat:'survie',diff:5},ok:{manger:1,txt:'Rien de grave. Mais pas grand-chose dans le ventre.'},ko:{pv:-1,txt:'Même une seule, c’était trop.'}},
       {id:'garder',txt:'Les garder pour un piège ou un ennemi',tag:'Sûr',ok:{txt:'Tu les ranges soigneusement.'}}
     ]},
   {cle:'camera',poids:2,jour:true,titre:'Une caméra',texte:'Une caméra te fixe depuis {support}. Le public te regarde, là, maintenant.',
@@ -257,7 +258,7 @@ const SCENES_SOLO=[
     ]},
   {cle:'cachette',poids:2,titre:'La cachette',texte:'Tu trouves {cachette}. Personne ne te verrait là-dedans.',
     options:[
-      {id:'dormir',txt:'Y dormir enfin',tag:'+1 PV, caché',ok:{pv:1,cache:true,txt:'Le premier vrai sommeil depuis le gong.'}},
+      {id:'dormir',txt:'Y dormir enfin',tag:'Repos, à l’abri',ok:{pv:1,cache:true,txt:'Le premier vrai sommeil depuis le gong.'}},
       {id:'amenager',txt:'L’aménager et observer',test:{stat:'discretion',diff:5,savoir:'camouflage'},ok:{cache:true,revele:true,txt:'Bien caché, tu vois sans être vu.'},ko:{cache:true,txt:'Caché, mais aveugle.'}},
       {id:'repartir',txt:'Ne pas s’y attarder',tag:'Sûr',ok:{txt:'Une cachette trop belle, c’est louche.'}}
     ]},
@@ -269,8 +270,8 @@ const SCENES_SOLO=[
     ]},
   {cle:'repit',poids:2,jour:true,titre:'Un répit',texte:'Un moment de calme. Rare. Pas un bruit à des centaines de mètres.',
     options:[
-      {id:'dormir',txt:'Dormir',tag:'+1 PV',ok:{pv:1,txt:'Tu dors comme une pierre.'}},
-      {id:'entrainer',txt:'T’entraîner avec ce que tu as',test:{stat:'endurance',diff:5},ok:{stat:{force:1},txt:'Tes gestes deviennent plus sûrs.'},ko:{txt:'Trop fatigué pour progresser.'}},
+      {id:'dormir',txt:'Dormir',tag:'Repos',ok:{pv:1,txt:'Tu dors comme une pierre.'}},
+      {id:'entrainer',txt:'T’entraîner avec ce que tu as',test:{stat:'survie',diff:5},ok:{stat:{force:1},txt:'Tes gestes deviennent plus sûrs.'},ko:{txt:'Trop fatigué pour progresser.'}},
       {id:'fouiller',txt:'Fouiller les environs',butin:true,tag:'Chance selon le lieu',ok:{objet:'hasard',txt:'Tu trouves quelque chose d’utile.'},ko:{txt:'Rien du tout.'}}
     ]},
   {cle:'abri',poids:4,quand:(S,j,L)=>L.tags.includes('abri'),titre:'Un toit',texte:'Un vrai abri. Des murs, ou presque. Les autres doivent le savoir aussi.',
@@ -283,7 +284,7 @@ const SCENES_SOLO=[
 
 /* Scènes ajoutées : indices des lieux secrets, trésor, faim, nuit */
 SCENES_SOLO.push(
-  {cle:'indice',poids:3,quand:(S,j)=>!!S.monde&&Object.values(S.monde.lieux).some(l=>l.secret&&!j.secrets.includes(l.id)),titre:'Un indice',texte:'Par terre, presque invisible : {indice}. Ça indique un endroit qui n\u2019est sur aucune carte.',
+  {cle:'indice',poids:3,quand:(S,j)=>!!S.monde&&Object.keys(S.monde.lieux).some(z=>S.monde.lieux[z].secret&&!j.secrets.includes(z)),titre:'Un indice',texte:'Par terre, presque invisible : {indice}. Ça indique un endroit qui n\u2019est sur aucune carte.',
     options:[
       {id:'dechiffrer',txt:'Prendre le temps de le déchiffrer',test:{stat:'discretion',diff:5,savoir:'survie'},ok:{secret:true,txt:'Tu comprends : un lieu caché existe, et tu sais comment y aller.'},ko:{txt:'Tu n\u2019y comprends rien. L\u2019indice reste un mystère.'}},
       {id:'empocher',txt:'L\u2019empocher et repartir vite',tag:'Une chance sur deux de comprendre plus tard',ok:{secretChance:.5,txt:'Tu l\u2019étudieras plus tard.'}},
@@ -292,19 +293,19 @@ SCENES_SOLO.push(
   {cle:'tresor',poids:50,quand:(S,j,L)=>!!L.secret,titre:'Le lieu caché',texte:'Tu y es. Personne d\u2019autre ne semble connaître cet endroit… pour l\u2019instant.',
     options:[
       {id:'piller',txt:'Tout fouiller',tag:'Le meilleur butin de l\u2019arène',ok:{objets:2,manger:3,boire:3,pv:1,txt:'Des rayonnages entiers : tu remplis ton sac, tu manges, tu bois.'}},
-      {id:'reposer',txt:'Dormir en sécurité',tag:'+2 PV, caché',ok:{pv:2,cache:true,manger:1,txt:'Le meilleur sommeil depuis le début des Jeux.'}},
+      {id:'reposer',txt:'Dormir en sécurité',tag:'Long repos, à l’abri',ok:{pv:2,cache:true,manger:1,txt:'Le meilleur sommeil depuis le début des Jeux.'}},
       {id:'pieger',txt:'Piéger l\u2019entrée pour les suivants',test:{stat:'agilite',diff:5,savoir:'pieges'},ok:{piege:true,objet:'hasard',txt:'Le prochain visiteur aura une mauvaise surprise.'},ko:{objet:'hasard',txt:'Le piège ne tient pas, mais tu repars avec quelque chose.'}}
     ]},
-  {cle:'faim',poids:6,quand:(S,j)=>j.faim<=3,titre:'La faim',texte:'Ton ventre te tord. Tu n\u2019as rien mangé de consistant depuis trop longtemps.',
+  {cle:'faim',poids:6,quand:(S,j)=>j.stats.survie<=35,titre:'La faim',texte:'Ton ventre te tord. Tu n\u2019as rien mangé de consistant depuis trop longtemps.',
     options:[
       {id:'chasser',txt:'Chasser un petit animal',test:{stat:'agilite',diff:6,savoir:'pieges'},ok:{manger:4,txt:'Ce n\u2019est pas grand-chose, mais c\u2019est chaud.'},ko:{txt:'L\u2019animal file entre tes doigts.'}},
-      {id:'racines',txt:'Déterrer des racines',test:{stat:'endurance',diff:5,savoir:'survie'},ok:{manger:3,txt:'Amer, filandreux, mais nourrissant.'},ko:{pv:-1,manger:1,txt:'Mauvaise racine. Tu le paies cher.'}},
+      {id:'racines',txt:'Déterrer des racines',test:{stat:'survie',diff:5,savoir:'survie'},ok:{manger:3,txt:'Amer, filandreux, mais nourrissant.'},ko:{pv:-1,manger:1,txt:'Mauvaise racine. Tu le paies cher.'}},
       {id:'serrer',txt:'Serrer la ceinture',tag:'Sûr, mais la faim reste',ok:{cache:true,txt:'Tu attends, immobile, en économisant tes forces.'}}
     ]},
   {cle:'feu_lointain',poids:3,nuit:true,titre:'Une lueur au loin',texte:'Dans la nuit, une petite lueur danse au loin. Un feu de camp. Quelqu\u2019un a froid… ou tend un piège.',
     options:[
       {id:'observer',txt:'Observer d\u2019où ça vient',test:{stat:'discretion',diff:5},ok:{revele:true,txt:'Tu repères qui campe autour de toi.'},ko:{txt:'La lueur s\u2019éteint avant que tu comprennes.'}},
-      {id:'dormir',txt:'Dormir en te cachant',tag:'+1 PV, caché',ok:{pv:1,cache:true,txt:'Tu dors d\u2019un œil.'}},
+      {id:'dormir',txt:'Dormir en te cachant',tag:'Repos, à l’abri',ok:{pv:1,cache:true,txt:'Tu dors d\u2019un œil.'}},
       {id:'guetter',txt:'Monter la garde toute la nuit',tag:'Sûr',ok:{txt:'Rien ne vient. Tu es épuisé, mais vivant.'}}
     ]}
 );
@@ -314,10 +315,10 @@ const SCENES_EVENT={
   cata:{titre:'{cata}',texte:'{cata_desc}',options:[
     {id:'objet',txt:'Utiliser {anti_cata}',requiert:'anti_cata',tag:'Protège à coup sûr',ok:{consomme:'anti_cata',txt:'Tu t’en sors grâce à {anti_cata}.'}},
     {id:'courir',txt:'Courir sur le côté',test:{stat:'agilite',diff:8},ok:{txt:'Ça passe à quelques mètres derrière toi.'},ko:{pv:-2,cause:'cata',txt:'Tu es pris, roulé, écrasé.'}},
-    {id:'abriter',txt:'T’abriter derrière un rocher',test:{stat:'endurance',diff:7},ok:{txt:'Le rocher tient. Toi aussi.'},ko:{pv:-2,cause:'cata',txt:'Le rocher ne suffit pas.'}}]},
+    {id:'abriter',txt:'T’abriter derrière un rocher',test:{stat:'survie',diff:7},ok:{txt:'Le rocher tient. Toi aussi.'},ko:{pv:-2,cause:'cata',txt:'Le rocher ne suffit pas.'}}]},
   global:{titre:'{global}',texte:'{global_desc}',options:[
     {id:'objet',txt:'Utiliser {anti_global}',requiert:'anti_global',tag:'Protège à coup sûr',ok:{consomme:'anti_global',txt:'{anti_global} te sauve la mise.'}},
-    {id:'attendre',txt:'Te recroqueviller et attendre',test:{stat:'endurance',diff:7},ok:{txt:'Tu tiens bon jusqu’au bout.'},ko:{pv:-1,cause:'global',txt:'Tu en ressors très affaibli.'}},
+    {id:'attendre',txt:'Te recroqueviller et attendre',test:{stat:'survie',diff:7},ok:{txt:'Tu tiens bon jusqu’au bout.'},ko:{pv:-1,cause:'global',txt:'Tu en ressors très affaibli.'}},
     {id:'bouger',txt:'Marcher pour ne pas t’arrêter',test:{stat:'agilite',diff:6},ok:{txt:'Tu trouves un recoin à temps.'},ko:{pv:-1,cause:'global',txt:'Tu te perds dans la tourmente.'}}]},
   betes:{titre:'{betes}',texte:'{betes_desc}',options:[
     {id:'fuir',txt:'Fuir à toutes jambes',test:{stat:'agilite',diff:7},ok:{txt:'Tu les sèmes.'},ko:{pv:-1,cause:'betes',txt:'Elles te rattrapent un instant.'}},
@@ -337,8 +338,8 @@ const RENCONTRE={
     {id:'cacher',txt:'Te cacher et observer',tag:'Discrétion'}]},
   allie:{titre:'Retrouvailles',options:[
     {id:'equipe',txt:'Faire équipe : chasser ensemble',tag:'Fouille facilitée'},
-    {id:'veiller',txt:'Monter la garde pendant qu’il dort',tag:'+1 PV pour vous deux si personne ne trahit'},
+    {id:'veiller',txt:'Monter la garde pendant qu’il dort',tag:'Repos pour vous deux, si personne ne trahit'},
     {id:'trahir',txt:'Le trahir',tag:'Coup bonus. Tu quittes l’alliance'}]}
 };
 
-if(typeof module!=='undefined')module.exports={ARCHETYPES,TRAITS,DISPOSITION,CHEMINS,FERMETURE_ORDRE,STATS,SAVOIRS,TONS,THEMES,POSTES,SCENES_PRE,SCENES_SOLO,SCENES_EVENT,RENCONTRE};
+if(typeof module!=='undefined')module.exports={ARCHETYPES,TRAITS,DISPOSITION,CHEMINS,FERMETURE_ORDRE,STATS,CARACS,SAVOIRS,TONS,THEMES,POSTES,SCENES_PRE,SCENES_SOLO,SCENES_EVENT,RENCONTRE};

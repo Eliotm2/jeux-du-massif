@@ -1,7 +1,7 @@
 /* ===== Moteur des Jeux : règles pures, testables sous Node (le contenu vient de contenu.js) ===== */
 if(typeof module!=='undefined'&&typeof require!=='undefined'&&typeof THEMES==='undefined'){Object.assign(globalThis,require('./contenu.js'));}
 
-const STAT_MAX=9,MAX_JOUEURS=10,ALLIANCE_MAX=3,FERMETURE_DEBUT=5,FINALE=11,COLIS_ELIMINE=2,BUDGET_MJ=5;
+const STAT_MAX=100,MAX_JOUEURS=10,ALLIANCE_MAX=3,FERMETURE_DEBUT=5,FINALE=11,COLIS_ELIMINE=2,BUDGET_MJ=5;
 const ROLES=['arme','defense','anti_cata','anti_global','soin','vivres'];
 const COLIS=['soin','vivres','arme','defense','protection'];
 const ETAPES=['appel','defile','entr1','entr2','evaluation','interview1','interview2'];
@@ -20,8 +20,16 @@ const aTag=(S,id,t)=>{const L=S.monde&&S.monde.lieux[id];return!!L&&L.tags.inclu
 const nomStat=k=>(STATS.find(s=>s[0]===k)||[k,'',k])[2];
 const objetNom=(S,role)=>th(S).objets[role]||role;
 const liste=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' et '+n[n.length-1];
-const pvMaxDe=j=>3+Math.floor(j.stats.endurance/4);
-const etoiles=j=>Math.max(0,Math.min(5,Math.ceil((j.pop||0)/3)));
+const etoiles=j=>Math.max(0,Math.min(5,Math.ceil((j.soutiens||0)/20)));
+/* ---------- Caractéristiques sur 100 ---------- */
+const borne=v=>Math.max(0,Math.min(100,Math.round(v)));
+function bouger(j,k,d){if(!d)return;if(k==='sante')j.sante=borne(j.sante+d);else if(k==='soutiens')j.soutiens=borne(j.soutiens+d);else j.stats[k]=borne(j.stats[k]+d);}
+const soutenir=(j,n)=>bouger(j,'soutiens',4*n);
+const instantane=j=>Object.assign({sante:j.sante,soutiens:j.soutiens},j.stats);
+/* Effets cachés : réussir un test fait progresser la stat testée et une stat voisine ; le public aime ou n'aime pas */
+const AFFINITE={force:'survie',agilite:'discretion',survie:'force',discretion:'agilite',charisme:'agilite'};
+function apprendre(j,k,ok,r){bouger(j,k,ok?3+Math.floor(r()*3):1+Math.floor(r()*2));if(ok)bouger(j,AFFINITE[k],1+Math.floor(r()*3));bouger(j,'soutiens',ok?2:-2);}
+const TRACE_CHOIX={attaquer:{force:3,charisme:-2,soutiens:3},trahir:{force:2,charisme:-6,soutiens:4},main:{charisme:3,soutiens:2},fuir:{agilite:3,soutiens:-3},cacher:{discretion:3,soutiens:-2},equipe:{survie:3,charisme:1},veiller:{charisme:2,survie:1}};
 const allies=(a,b)=>!!a.alliance&&a.alliance===b.alliance&&a.id!==b.id;
 const membres=(S,aid)=>S.joueurs.filter(j=>j.vivant&&j.alliance===aid);
 
@@ -82,20 +90,20 @@ function annoncer(S,txt){S.fil.unshift({txt,m:S.manche});S.fil.length=Math.min(S
 
 /* ---------- Chances ---------- */
 const chanceTest=(j,t,S,inst)=>{
-  let v=j.stats[t.stat]+(t.savoir&&j.savoirs.includes(t.savoir)?3:0);
+  let v=j.stats[t.stat]/10+(t.savoir&&j.savoirs.includes(t.savoir)?3:0);
   if(S&&j.trait==='vertige'&&aTag(S,j.zone,'haut'))v-=2;
   if(j.trait==='frileux'&&inst&&['cata','global','nuit'].includes(inst.cle))v-=2;
   return Math.max(0,Math.min(6,7-(t.diff-v)))/6;};
-const chanceButin=(S,j)=>Math.min(.95,(lieuDe(S,j.zone)||{butin:.3}).butin+.03*j.stats.endurance);
+const chanceButin=(S,j)=>Math.min(.95,(lieuDe(S,j.zone)||{butin:.3}).butin+.003*j.stats.survie);
 const motRisque=p=>p>=.8?'sûr':p>=.5?'risqué':'très risqué';
 const motButin=p=>p>=.6?'bonne chance':p>=.4?'chance moyenne':'peu de chance';
 function pDuel(att,def){let n=0;for(let a=1;a<=6;a++)for(let d=1;d<=6;d++)if(att+a>def+d)n++;return n/36;}
-const chanceTouche=(a,b)=>pDuel(a.stats.force+(a.objets.includes('arme')?1:0),b.stats.agilite+(b.objets.includes('defense')?2:0));
-const chanceCache=(S,j)=>Math.min(.92,.3+.1*j.stats.discretion+(aTag(S,j.zone,'cache')?.2:0)+(j.savoirs.includes('camouflage')?.1:0)+(S.nuit?.15:0));
+const chanceTouche=(a,b)=>pDuel(a.stats.force/10+(a.objets.includes('arme')?1:0),b.stats.agilite/10+(b.objets.includes('defense')?2:0));
+const chanceCache=(S,j)=>Math.min(.92,.3+.01*j.stats.discretion+(aTag(S,j.zone,'cache')?.2:0)+(j.savoirs.includes('camouflage')?.1:0)+(S.nuit?.15:0));
 
 /* ---------- Joueurs ---------- */
 function etatInitial(salle){return{salle,theme:'massif',phase:'lobby',etape:null,manche:0,joueurs:[],fermees:[],fermeture:null,bulletin:null,fil:[],props:[],alliances:{},colisFile:[],budgetMj:BUDGET_MJ,ordreMorts:[],fin:0,defileIdx:0,applaudi:{},carte:null,fini:false,vainqueur:null,mj:false,seq:0,v:0,pieges:{},indices:[],scenes:{},paires:[],recits:[],recitsPre:[],frappe:false,monde:null,nuit:false,paris:{},canons:{},scoresParis:{}};}
-function nouveauJoueur(id,nom,i){return{id,nom,couleur:COULEURS[i%COULEURS.length],vivant:true,zone:'centre',objets:[],journal:[],kills:0,ennemis:[],alliance:null,pop:0,stats:{force:1,agilite:1,endurance:1,discretion:1,charisme:1},pv:3,pvMax:3,district:'',costume:'',note:null,tons:[],reponses:[],savoirs:[],colis:0,mortManche:0,dest:null,rep:null,cache:false,resultat:null,vus:null,recentes:[],defileTxt:'',gong:null,piegeTxt:'',archetype:null,trait:null,binome:null,specialite:'',faim:6,soif:6,secrets:[],chanceUsee:false};}
+function nouveauJoueur(id,nom,i){return{id,nom,couleur:COULEURS[i%COULEURS.length],vivant:true,zone:'centre',objets:[],journal:[],kills:0,ennemis:[],alliance:null,soutiens:0,stats:{force:10,agilite:10,survie:10,discretion:10,charisme:10},sante:100,avantRes:null,district:'',costume:'',note:null,tons:[],reponses:[],savoirs:[],colis:0,mortManche:0,dest:null,rep:null,cache:false,resultat:null,vus:null,recentes:[],defileTxt:'',gong:null,piegeTxt:'',archetype:null,trait:null,binome:null,specialite:'',secrets:[],chanceUsee:false};}
 function ajouterJoueur(S,id,nom){
   nom=String(nom||'').trim().slice(0,16);
   if(!id||!nom)return false;
@@ -106,23 +114,21 @@ function ajouterJoueur(S,id,nom){
   return true;
 }
 function changerStat(S,j,k,d,raison){
-  const v=Math.max(1,Math.min(STAT_MAX,j.stats[k]+d));
-  if(v===j.stats[k])return;
-  j.stats[k]=v;j.journal.push({m:S.manche,txt:(d>0?'+':'')+d+' '+nomStat(k)+(raison?' ('+raison+')':'')});
-  if(k==='endurance'){const m=pvMaxDe(j);if(m>j.pvMax&&j.vivant)j.pv++;j.pvMax=m;j.pv=Math.min(j.pv,m);}
+  bouger(j,k,d*8);
 }
 function moisson(S,r){
   const T=th(S),dist=melange(r,T.districts),cos=melange(r,T.costumes);
   /* Deux tributs par district : on mélange tout le monde (joueurs et bots) puis on forme les paires */
   S.joueurs=melange(r,S.joueurs);
   S.joueurs.forEach((j,i)=>{
-    const arch=pioche(r,ARCHETYPES),s=Object.assign({},arch.stats),k=Object.keys(s);
-    for(let n=0;n<2;n++){const c=pioche(r,k);s[c]=Math.max(1,Math.min(8,s[c]+(r()<.5?-1:1)));}
+    const arch=pioche(r,ARCHETYPES),s={},k=Object.keys(arch.stats);
+    k.forEach(x=>{s[x]=Math.max(5,Math.min(90,arch.stats[x]*10+Math.round((r()-.5)*8)));});
+    for(let n=0;n<2;n++){const c=pioche(r,k);s[c]=Math.max(5,Math.min(90,s[c]+(r()<.5?-1:1)*(5+Math.floor(r()*8))));}
     const trait=pioche(r,TRAITS),district=dist[Math.floor(i/2)%dist.length],spe=(T.specialites||{})[district];
     Object.assign(j,nouveauJoueur(j.id,j.nom,i),{stats:s,district,costume:cos[i%cos.length],archetype:arch.id,trait:trait.id,specialite:spe?spe.txt:''});
-    if(spe&&spe.stat)j.stats[spe.stat]=Math.min(STAT_MAX,j.stats[spe.stat]+1);
+    if(spe&&spe.stat)j.stats[spe.stat]=Math.min(STAT_MAX,j.stats[spe.stat]+10);
     if(spe&&spe.savoir)j.savoirs.push(spe.savoir);
-    j.pop=j.stats.charisme;j.pvMax=pvMaxDe(j);j.pv=j.pvMax;
+    j.soutiens=Math.round(j.stats.charisme*.4);j.sante=100;j.avantRes=instantane(j);
   });
   S.joueurs.forEach((j,i)=>{const b=S.joueurs[i^1];j.binome=b?b.id:null;});
   if(!S.monde||S.monde.theme!==T.id)S.monde=genererMonde(T.id,r);
@@ -160,7 +166,7 @@ function optionsDe(inst){
   const g=gabarit(inst);return g?g.options:[];
 }
 function lancerEtape(S,etape,r){
-  S.phase='pre';S.etape=etape;S.scenes={};
+  S.phase='pre';S.etape=etape;S.scenes={};S.joueurs.forEach(j=>{j.avantRes=instantane(j);});
   S.joueurs.forEach(j=>{
     j.rep=null;const tpl=Object.assign({cle:etape},SCENES_PRE[etape]);
     if(tpl.postes){
@@ -177,23 +183,25 @@ function repondreScene(S,id,opt){
 }
 
 /* ---------- Effets ---------- */
-function tirerObjet(S,j,r){let roles=ROLES.filter(o=>o!=='soin'&&o!=='vivres'&&!j.objets.includes(o));if(j.pv<j.pvMax)roles.push('soin','soin');if(j.faim<=3||j.soif<=3)roles.push('vivres','vivres');if(!roles.length)roles=['soin'];return pioche(r,roles);}
-function blesse(j,n,cause,tueur){if(!j.vivant||n<=0)return;if(j.avant==null)j.avant=j.pv;j.pv-=n;j.cause=cause;j.tueur=tueur||null;}
-function soigne(j,n){const g=Math.max(0,Math.min(j.pvMax-j.pv,n));j.pv+=g;return g;}
-function nourrir(j,faim,soif){j.faim=Math.min(6,j.faim+(faim||0));j.soif=Math.min(6,j.soif+(soif||0));}
+function tirerObjet(S,j,r){let roles=ROLES.filter(o=>o!=='soin'&&o!=='vivres'&&!j.objets.includes(o));if(j.sante<80)roles.push('soin','soin');if(j.stats.survie<=40)roles.push('vivres','vivres');if(!roles.length)roles=['soin'];return pioche(r,roles);}
+/* Un « coup » (ancien PV) coûte de 20 à 33 de Santé : plus ta Survie est haute, mieux tu encaisses */
+const unite=j=>100/(3+j.stats.survie/40);
+function blesse(j,n,cause,tueur){if(!j.vivant||n<=0)return 0;if(j.avant==null)j.avant=j.sante;const d=Math.max(1,Math.round(n*unite(j)));j.sante=Math.max(0,j.sante-d);j.cause=cause;j.tueur=tueur||null;return d;}
+function soigne(j,n){const g=Math.max(0,Math.min(100-j.sante,Math.round(n*22)));j.sante+=g;return g;}
+function nourrir(j,manger,boire){const g=Math.max(0,Math.min(100-j.stats.survie,Math.round(7*((manger||0)+(boire||0)))));j.stats.survie+=g;return g;}
 function donnerObjet(S,j,role,r,pub){
   if(role==='hasard')role=tirerObjet(S,j,r);
-  if(role==='soin'){const g=soigne(j,1);pub.push('trouve '+objetNom(S,'soin')+(g?' (+1 PV)':''));return;}
+  if(role==='soin'){const g=soigne(j,1);pub.push('trouve '+objetNom(S,'soin')+(g?' (+'+g+' Santé)':''));return;}
   if(role==='vivres'){nourrir(j,2,2);pub.push('trouve '+objetNom(S,'vivres'));return;}
   j.objets.push(role);pub.push('trouve '+objetNom(S,role));
 }
 function appliquer(S,j,e,r,ctx){
   const pub=[],T=th(S);ctx=ctx||{};
-  if(e.pv>0){const g=soigne(j,e.pv+(S.nuit&&j.trait==='insomniaque'?1:0));if(g)pub.push('+'+g+' PV');}
+  if(e.pv>0){const g=soigne(j,e.pv+(S.nuit&&j.trait==='insomniaque'?1:0));if(g)pub.push('+'+g+' Santé');}
   if(e.boire||e.manger){nourrir(j,e.manger,e.boire);if(e.boire)pub.push('boit');if(e.manger)pub.push('mange');}
-  if(e.pv<0){blesse(j,-e.pv,e.cause?T.ev[e.cause].cause:(ctx.cause||'blessé'));pub.push(e.pv+' PV');}
+  if(e.pv<0){const d=blesse(j,-e.pv,e.cause?T.ev[e.cause].cause:(ctx.cause||'blessé'));if(d)pub.push('−'+d+' Santé');}
   if(e.stat)Object.entries(e.stat).forEach(([k,d])=>changerStat(S,j,k,d,ctx.raison||''));
-  if(e.pop){j.pop=Math.max(0,j.pop+e.pop);if(Math.abs(e.pop)>=2)pub.push((e.pop>0?'+':'')+e.pop+' popularité');}
+  if(e.pop){soutenir(j,e.pop);if(Math.abs(e.pop)>=2)pub.push((e.pop>0?'+':'−')+Math.abs(4*e.pop)+' Soutiens');}
   if(e.objet)donnerObjet(S,j,e.objet,r,pub);
   for(let i=0;i<(e.objets||0);i++)donnerObjet(S,j,'hasard',r,pub);
   if(e.savoir&&!j.savoirs.includes(e.savoir)){j.savoirs.push(e.savoir);j.journal.push({m:S.manche,txt:'Tu sais '+SAVOIRS[e.savoir]});}
@@ -215,6 +223,7 @@ function jouerOption(S,j,inst,r,ctx){
   if(!o||!io||!io.dispo)o=optionParDefaut(opts,inst);
   let succes=o.test?r()<chanceTest(j,o.test,S,inst):o.butin?r()<chanceButin(S,j):true,chance='';
   if(!succes&&j.trait==='chanceux'&&!j.chanceUsee&&(o.test||o.butin)){succes=true;j.chanceUsee=true;chance='Coup de chance ! ';}
+  if(o.test)apprendre(j,o.test.stat,succes,r);else if(o.butin&&succes)bouger(j,'survie',2);
   const e=succes?o.ok:(o.ko||{});
   ctx=Object.assign({},ctx||{},{secretCible:inst.secretCible});
   const pub=appliquer(S,j,e,r,ctx);
@@ -238,13 +247,13 @@ function resoudreEtape(S,r){
   if(et==='evaluation'){
     cartes.push({ico:'⚖️',titre:'Les notes',texte:'Chaque tribut a eu dix minutes pour impressionner '+T.juges+'.',duree:4000});
     S.joueurs.forEach(j=>{
-      const mode=res[j.id].e.note||'fort',vals=Object.values(j.stats),max=Math.max(...vals),somme=vals.reduce((a,b)=>a+b,0);let n,c='';
+      const mode=res[j.id].e.note||'fort',vals=Object.values(j.stats).map(x=>x/10),max=Math.max(...vals),somme=vals.reduce((a,b)=>a+b,0);let n,c='';
       if(mode==='cacher'){n=1+Math.floor(r()*4);changerStat(S,j,'discretion',1,'cache son jeu');c='On te sous-estimera.';}
-      else if(mode==='provoquer'){if(r()<.45){n=11+Math.floor(r()*2);j.pop+=3;c='Insolent, et brillant.';}else{n=1;j.pop+=1;c='Les juges sont furieux. Le public, lui, adore.';}}
+      else if(mode==='provoquer'){if(r()<.45){n=11+Math.floor(r()*2);soutenir(j,3);c='Insolent, et brillant.';}else{n=1;soutenir(j,1);c='Les juges sont furieux. Le public, lui, adore.';}}
       else if(mode==='savoir')n=Math.round(3+2.5*j.savoirs.length+r()*3-1);
       else n=Math.round(max*1.3+(somme-max)/5+r()*3-1);
       j.note=Math.max(1,Math.min(12,n));
-      if(mode==='fort'||mode==='savoir')j.pop+=Math.floor(j.note/3);
+      if(mode==='fort'||mode==='savoir')soutenir(j,Math.floor(j.note/3));
       j.resultat={titre:'Évaluation',choix:res[j.id].o.txt,txt:'Note : '+j.note+' / 12. '+c,effets:[],manche:0};
       cartes.push({ico:'⚖️',titre:j.nom,texte:'Note : '+j.note+' / 12'+(c?'. '+c:j.note>=10?'. Impressionnant.':'.'),duree:3800});
     });
@@ -254,10 +263,10 @@ function resoudreEtape(S,r){
     cartes.push({ico:'🎤',titre:'Les interviews',texte:T.presentateur+' reçoit les tributs sur le plateau.',duree:4000});
     S.joueurs.forEach(j=>{
       const [a,b]=j.tons;let v;
-      if(a&&a===b){j.pop+=3;v='Interview cohérente : les sponsors te suivent.';}
-      else if((a==='humble'&&b==='arrogant')||(a==='arrogant'&&b==='humble')){j.pop=Math.max(0,j.pop-1);v='Interview incohérente : les sponsors se méfient.';}
-      else{j.pop+=1;v='Le public a aimé.';}
-      if(b==='arrogant'&&j.stats.force>=4)j.pop+=1;
+      if(a&&a===b){soutenir(j,3);v='Interview cohérente : les sponsors te suivent.';}
+      else if((a==='humble'&&b==='arrogant')||(a==='arrogant'&&b==='humble')){soutenir(j,-1);v='Interview incohérente : les sponsors se méfient.';}
+      else{soutenir(j,1);v='Le public a aimé.';}
+      if(b==='arrogant'&&j.stats.force>=40)soutenir(j,1);
       if(b==='mysterieux')changerStat(S,j,'discretion',1,'interview mystérieuse');
       if(b==='humble')changerStat(S,j,'charisme',1,'interview humble');
       j.journal.push({m:0,txt:v});
@@ -271,7 +280,7 @@ function applaudir(S,de,cible){
   if(S.phase!=='defile')return false;
   const c=S.joueurs[S.defileIdx];if(!c||c.id!==cible||de===cible)return false;
   const l=S.applaudi[cible]=S.applaudi[cible]||[];if(l.includes(de))return false;
-  l.push(de);c.pop+=1;return true;
+  l.push(de);bouger(c,'soutiens',2);return true;
 }
 
 /* ---------- Alliances à distance (avant l'arène) et colis ---------- */
@@ -292,7 +301,7 @@ function proposer(S,de,a){
 function former(S,A,B){
   let aid=A.alliance||B.alliance;
   if(!aid){aid='a'+(++S.seq);S.alliances[aid]={couleur:COULEURS_ALLIANCE[Object.keys(S.alliances).length%COULEURS_ALLIANCE.length]};}
-  A.alliance=aid;B.alliance=aid;A.pop+=1;B.pop+=1;
+  A.alliance=aid;B.alliance=aid;soutenir(A,1);soutenir(B,1);
   A.journal.push({m:S.manche,txt:'Alliance avec '+B.nom});B.journal.push({m:S.manche,txt:'Alliance avec '+A.nom});
   S.props=S.props.filter(q=>{const x=S.joueurs.find(j=>j.id===q.de),y=S.joueurs.find(j=>j.id===q.a);return x&&y&&!allies(x,y)&&!(x.alliance&&y.alliance)&&tailleUnion(S,x,y)<=ALLIANCE_MAX;});
 }
@@ -315,7 +324,7 @@ function envoyerColis(S,de,cible,type){
   S.colisFile.push({cible,type,qui});annoncer(S,'🪂 Un sponsor prépare un colis pour '+b.nom+'.');return true;
 }
 function livrer(S,r,j,type){
-  if(type==='soin'){const g=soigne(j,2);return g?'+'+g+' PV':'des soins (déjà en forme)';}
+  if(type==='soin'){const g=soigne(j,2);return g?'+'+g+' Santé':'des soins (déjà en forme)';}
   if(type==='vivres'){nourrir(j,3,3);return objetNom(S,'vivres');}
   const role=type==='protection'?pioche(r,['anti_cata','anti_global']):type;j.objets.push(role);return objetNom(S,role);
 }
@@ -342,16 +351,16 @@ function texteBulletin(S,b){
     case'global':return T.ev.global.nom+' annoncée'+sur+' partout sauf '+liste(lieuxPublics(S).filter(z=>aTag(S,z,'abri')).map(z=>lieuNom(S,z)))+'. Protection : '+o('anti_global')+'.';
     case'betes':return T.ev.betes.nom+' signalée'+sur+' : '+lieuNom(S,b.zone)+'.';
     case'largage':return T.ev.largage.nom+' prévu sur : '+lieuNom(S,b.zone)+'.';
-    case'finale':return T.ev.finale.nom+'. '+T.pousse+' Tout le monde perd des PV à chaque manche.';
+    case'finale':return T.ev.finale.nom+'. '+T.pousse+' Tout le monde perd de la Santé à chaque manche.';
   }
   return'';
 }
 function debutManche(S,r){
   S.manche++;S.props=[];S.scenes={};S.paires=[];S.recits=[];S.recitsPre=[];
-  S.joueurs.forEach(j=>{j.dest=null;j.rep=null;j.cache=false;});
+  S.joueurs.forEach(j=>{j.dest=null;j.rep=null;j.cache=false;j.avantRes=instantane(j);});
   S.indices=S.indices.filter(i=>i.m>=S.manche-1);
   S.nuit=S.manche%2===0;
-  if(S.manche>=3)S.joueurs.filter(j=>j.vivant).forEach(j=>{j.soif=Math.max(0,j.soif-1);if(j.trait==='gourmand'||S.manche%2===1)j.faim=Math.max(0,j.faim-1);});
+  if(S.manche>=3)S.joueurs.filter(j=>j.vivant).forEach(j=>{j.stats.survie=Math.max(0,j.stats.survie-(j.trait==='gourmand'?8:6));});
   const F=S.monde.fermeture,k=S.manche-FERMETURE_DEBUT;S.fermeture=(k>=0&&k<F.length&&ouvert(S,F[k]))?F[k]:null;
   S.bulletin=tirerBulletin(S,r);
   const v=S.joueurs.filter(j=>j.vivant);
@@ -374,18 +383,18 @@ function finDeplacement(S,r){
     const p=S.pieges[j.zone];j.piegeTxt='';
     if(p&&p!==j.id){
       const o=S.joueurs.find(x=>x.id===p);delete S.pieges[j.zone];
-      blesse(j,1,'pris dans le piège de '+(o?o.nom:'quelqu’un'),o&&o.vivant?o.id:null);
-      if(o){o.pop+=1;o.journal.push({m:S.manche,txt:'Ton piège a eu '+j.nom});}
-      j.piegeTxt='En arrivant, tu marches dans un piège : −1 PV.';
-      S.recitsPre.push({ico:'🪤',titre:'Piège',txt:'Le piège de '+(o?o.nom:'quelqu’un')+' se referme sur '+j.nom+' (−1 PV).'});
+      const d=blesse(j,1,'pris dans le piège de '+(o?o.nom:'quelqu’un'),o&&o.vivant?o.id:null);
+      if(o){soutenir(o,1);o.journal.push({m:S.manche,txt:'Ton piège a eu '+j.nom});}
+      j.piegeTxt='En arrivant, tu marches dans un piège : −'+d+' Santé.';
+      S.recitsPre.push({ico:'🪤',titre:'Piège',txt:'Le piège de '+(o?o.nom:'quelqu’un')+' se referme sur '+j.nom+' (−'+d+' Santé).'});
     }
   });
   distribuerScenes(S,r);
 }
 function texteRencontre(S,a,b){
   if(S.nuit&&!allies(a,b))return'Dans le noir, une silhouette surgit à quelques mètres. Impossible de voir qui c\u2019est.'+(a.ennemis.includes(b.id)?' Cette façon de bouger te dit quelque chose…':'');
-  if(allies(a,b))return'Tu retrouves '+b.nom+', ton allié. '+(b.pv<=2?b.nom+' est mal en point.':b.nom+' a l’air en forme.');
-  const etat=b.pv<=2?b.nom+' boite et saigne.':b.objets.includes('arme')?b.nom+' tient '+objetNom(S,'arme')+'.':b.nom+' te fixe sans bouger.';
+  if(allies(a,b))return'Tu retrouves '+b.nom+', ton allié. '+(b.sante<=40?b.nom+' est mal en point.':b.nom+' a l’air en forme.');
+  const etat=b.sante<=40?b.nom+' boite et saigne.':b.objets.includes('arme')?b.nom+' tient '+objetNom(S,'arme')+'.':b.nom+' te fixe sans bouger.';
   const passe=a.ennemis.includes(b.id)?' Tu te souviens : '+b.nom+' t’a déjà attaqué.':'';
   return b.nom+' ('+b.district+') surgit à quelques mètres. '+etat+passe;
 }
@@ -429,26 +438,27 @@ function distribuerScenes(S,r){
 /* ---------- Combats ---------- */
 function duel(S,r,a,b,o){
   o=o||{};const arme=a.objets.includes('arme');
-  const att=a.stats.force+(arme?1:0)+1+Math.floor(r()*6)+(o.surprise?2:0)+(a.trait==='rancunier'&&a.ennemis.includes(b.id)?2:0)-(a.trait==='peureux'?1:0);
-  const def=o.surprise?1+Math.floor(r()*6):b.stats.agilite+(b.objets.includes('defense')?2:0)+1+Math.floor(r()*6);
+  const att=a.stats.force/10+(arme?1:0)+1+Math.floor(r()*6)+(o.surprise?2:0)+(a.trait==='rancunier'&&a.ennemis.includes(b.id)?2:0)-(a.trait==='peureux'?1:0);
+  const def=o.surprise?1+Math.floor(r()*6):b.stats.agilite/10+(b.objets.includes('defense')?2:0)+1+Math.floor(r()*6);
   if(!b.ennemis.includes(a.id))b.ennemis.push(a.id);
-  if(att>def){const dmg=1+(att-def>=4?1:0)+(arme?1:0);blesse(b,dmg,'tombé sous les coups de '+a.nom,a.id);return{touche:true,dmg,txt:a.nom+' frappe '+b.nom+(arme?' avec '+objetNom(S,'arme'):'')+' : −'+dmg+' PV.'};}
-  if(def-att>=3&&!o.surprise){blesse(a,1,'contré par '+b.nom,b.id);changerStat(S,b,'agilite',1,'contre '+a.nom);return{touche:false,txt:b.nom+' esquive et contre-attaque : '+a.nom+' perd 1 PV.'};}
+  if(att>def){const dmg=1+(att-def>=4?1:0)+(arme?1:0),d=blesse(b,dmg,'tombé sous les coups de '+a.nom,a.id);return{touche:true,dmg,txt:a.nom+' frappe '+b.nom+(arme?' avec '+objetNom(S,'arme'):'')+' : −'+d+' Santé.'};}
+  if(def-att>=3&&!o.surprise){const d=blesse(a,1,'contré par '+b.nom,b.id);bouger(b,'agilite',3);return{touche:false,txt:b.nom+' esquive et contre-attaque : '+a.nom+' perd '+d+' de Santé.'};}
   return{touche:false,txt:b.nom+' esquive le coup de '+a.nom+'.'};
 }
 function resoudrePaire(S,r,a,b){
   const al=S.scenes[a.id].allie,defaut=al?'equipe':'cacher',ca=a.rep||defaut,cb=b.rep||defaut;
+  [[a,ca],[b,cb]].forEach(([j,c])=>Object.entries(TRACE_CHOIX[c]||{}).forEach(([k,d])=>bouger(j,k,d)));
   const res={ico:'🤝',titre:'Rencontre',txt:'',prive:{}};
   const prive=(j,t)=>{res.prive[j.id]=(res.prive[j.id]?res.prive[j.id]+' ':'')+t;};
   if(al){
     const tA=ca==='trahir',tB=cb==='trahir';
     if(tA&&tB){
       res.ico='🗡️';res.titre='Double trahison';quitterAlliance(S,a);quitterAlliance(S,b);
-      const x=duel(S,r,a,b),y=a.pv>0&&b.pv>0?duel(S,r,b,a):{txt:''};
+      const x=duel(S,r,a,b),y=a.sante>0&&b.sante>0?duel(S,r,b,a):{txt:''};
       res.txt=a.nom+' et '+b.nom+' dégainent en même temps. '+x.txt+' '+y.txt;prive(a,res.txt);prive(b,res.txt);
     }else if(tA||tB){
       const [t,v]=tA?[a,b]:[b,a];res.ico='🗡️';res.titre='Trahison';
-      quitterAlliance(S,t);changerStat(S,t,'charisme',-1,'trahit '+v.nom);t.pop+=2;v.pop+=1;
+      quitterAlliance(S,t);soutenir(t,2);soutenir(v,1);
       const x=duel(S,r,t,v,{surprise:true});res.txt=t.nom+' frappe son allié '+v.nom+' dans le dos. '+x.txt;
       prive(t,'Tu trahis '+v.nom+'. '+x.txt);prive(v,t.nom+' te frappe dans le dos ! '+x.txt);
     }else{
@@ -457,7 +467,7 @@ function resoudrePaire(S,r,a,b){
       if(partage.length){a.secrets=[...new Set(a.secrets.concat(partage))];b.secrets=[...new Set(b.secrets.concat(partage))];prive(a,'Vous partagez vos secrets : '+liste(partage.map(z=>lieuNom(S,z)))+'.');prive(b,'Vous partagez vos secrets : '+liste(partage.map(z=>lieuNom(S,z)))+'.');}
       if(ca==='veiller'||cb==='veiller'){
         if(!fin)[a,b].forEach(j=>soigne(j,1));
-        const t=fin?'Vous veillez l’un sur l’autre.':'Vous vous relayez pour dormir : +1 PV chacun.';
+        const t=fin?'Vous veillez l’un sur l’autre.':'Vous vous relayez pour dormir.';
         res.txt=a.nom+' et '+b.nom+' se relaient pour dormir.';prive(a,t);prive(b,t);
       }
       [a,b].forEach((j,i)=>{if((i?cb:ca)==='equipe'&&r()<chanceButin(S,j)+.25){const p=[];donnerObjet(S,j,'hasard',r,p);prive(j,'En chassant ensemble, tu '+p[0]+'.');}});
@@ -476,18 +486,18 @@ function resoudrePaire(S,r,a,b){
     const [m,t]=p;res.ico='🗡️';res.titre='La main tendue';const x=duel(S,r,t,m,{surprise:true});
     res.txt=m.nom+' tend la main. '+t.nom+' frappe. '+x.txt;prive(m,'Tu tends la main… '+t.nom+' frappe. '+x.txt);prive(t,m.nom+' te tendait la main. Tu frappes. '+x.txt);
   }else if(ca==='attaquer'&&cb==='attaquer'){
-    res.ico='⚔️';res.titre='Combat';const [x,y]=a.stats.agilite+r()>=b.stats.agilite+r()?[a,b]:[b,a];
-    const d1=duel(S,r,x,y),d2=y.pv>0&&x.pv>0?duel(S,r,y,x):{txt:''};
+    res.ico='⚔️';res.titre='Combat';const [x,y]=a.stats.agilite/10+r()>=b.stats.agilite/10+r()?[a,b]:[b,a];
+    const d1=duel(S,r,x,y),d2=y.sante>0&&x.sante>0?duel(S,r,y,x):{txt:''};
     res.txt=a.nom+' et '+b.nom+' se jettent l’un sur l’autre. '+d1.txt+' '+d2.txt;prive(a,res.txt);prive(b,res.txt);
   }else if((p=paire('attaquer','fuir'))){
     const [t,f]=p;res.ico='💨';res.titre='Poursuite';
-    if(f.stats.agilite+(f.trait==='peureux'?3:0)+1+Math.floor(r()*6)>=t.stats.agilite+1+Math.floor(r()*6)){
+    if(f.stats.agilite/10+(f.trait==='peureux'?3:0)+1+Math.floor(r()*6)>=t.stats.agilite/10+1+Math.floor(r()*6)){
       const ou=voisins(S,f.zone).filter(z=>ouvert(S,z));if(ou.length)f.zone=pioche(r,ou);
       res.txt=t.nom+' se lance sur '+f.nom+', qui s’échappe.';prive(f,'Tu t’échappes et tu cours jusqu’à '+lieuNom(S,f.zone)+'.');prive(t,f.nom+' t’échappe.');
     }else{const x=duel(S,r,t,f);res.txt=t.nom+' rattrape '+f.nom+'. '+x.txt;prive(f,t.nom+' te rattrape. '+x.txt);prive(t,'Tu rattrapes '+f.nom+'. '+x.txt);}
   }else if((p=paire('attaquer','cacher'))){
     const [t,c]=p;res.ico='🥷';res.titre='Cache-cache';
-    if(r()<chanceCache(S,c)){changerStat(S,c,'discretion',1,'échappe à '+t.nom);res.txt=t.nom+' cherche '+c.nom+'… qui reste invisible.';prive(c,'Tu retiens ton souffle. '+t.nom+' passe à côté.');prive(t,c.nom+' a disparu.');}
+    if(r()<chanceCache(S,c)){bouger(c,'discretion',3);res.txt=t.nom+' cherche '+c.nom+'… qui reste invisible.';prive(c,'Tu retiens ton souffle. '+t.nom+' passe à côté.');prive(t,c.nom+' a disparu.');}
     else{res.ico='⚔️';const x=duel(S,r,t,c);res.txt=t.nom+' débusque '+c.nom+'. '+x.txt;prive(c,t.nom+' te débusque. '+x.txt);prive(t,'Tu débusques '+c.nom+'. '+x.txt);}
   }else{
     res.ico='👀';res.titre='Face à face';
@@ -500,22 +510,22 @@ function resoudrePaire(S,r,a,b){
 /* ---------- Résolution d'une manche ---------- */
 function resoudreManche(S,r){
   const T=th(S),E=T.ev,J=S.joueurs,par=id=>J.find(j=>j.id===id),sc=S.recitsPre.slice(),tombes=[],b0=S.bulletin||{type:'calme'};
-  const viv=()=>J.filter(j=>j.vivant&&j.pv>0),reste1=()=>J.filter(j=>j.vivant).length<=1;
+  const viv=()=>J.filter(j=>j.vivant&&j.sante>0),reste1=()=>J.filter(j=>j.vivant).length<=1;
   S.props=[];
   J.forEach(j=>{j.resultat=null;});
   const verifierMorts=()=>{
     const v=J.filter(j=>j.vivant);
-    if(v.length>1&&v.every(j=>j.pv<=0)){
+    if(v.length>1&&v.every(j=>j.sante<=0)){
       const garde=(t,f)=>{const m=Math.max(...t.map(f));return t.filter(j=>f(j)===m);};
       const tetes=garde(garde(v,j=>j.avant==null?0:j.avant),j=>j.objets.length),auSort=tetes.length>1,elu=auSort?pioche(r,tetes):tetes[0];
-      elu.pv=1;sc.push({ico:'🫁',titre:'Dernier souffle',txt:auSort?'Tous s’effondrent en même temps. Le sort en épargne un seul : '+elu.nom+'.':elu.nom+' vacille… mais reste debout une seconde de plus que les autres.'});
+      elu.sante=5;sc.push({ico:'🫁',titre:'Dernier souffle',txt:auSort?'Tous s’effondrent en même temps. Le sort en épargne un seul : '+elu.nom+'.':elu.nom+' vacille… mais reste debout une seconde de plus que les autres.'});
     }
     J.forEach(j=>{j.avant=null;});
     J.forEach(j=>{
-      if(!j.vivant||j.pv>0)return;
-      j.vivant=false;j.pv=0;j.mortManche=S.manche;j.colis=COLIS_ELIMINE;S.ordreMorts.push(j.id);tombes.push(j);quitterAlliance(S,j);
+      if(!j.vivant||j.sante>0)return;
+      j.vivant=false;j.sante=0;j.mortManche=S.manche;j.colis=COLIS_ELIMINE;S.ordreMorts.push(j.id);tombes.push(j);quitterAlliance(S,j);
       const t=j.tueur&&par(j.tueur);let txt=j.nom+' ('+j.district+') : '+j.cause+'.';
-      if(t&&t.vivant&&t.pv>0){t.kills++;t.pop+=1;changerStat(S,t,'force',1,'élimine '+j.nom);if(j.objets.length){t.objets.push(...j.objets);txt+=' '+t.nom+' récupère son sac.';}}
+      if(t&&t.vivant&&t.sante>0){t.kills++;soutenir(t,2);bouger(t,'force',4);if(j.objets.length){t.objets.push(...j.objets);txt+=' '+t.nom+' récupère son sac.';}}
       j.objets=[];sc.push({type:'mort',ico:'💥',titre:'Coup de canon',txt});
     });
   };
@@ -530,7 +540,7 @@ function resoudreManche(S,r){
     fuyards.forEach(j=>{j.zone=pioche(r,voisins(S,'centre'));j.resultat.txt+=' Tu te retrouves à '+lieuNom(S,j.zone)+'.';});
     const lignes=[];
     melange(r,coureurs).forEach(a=>{
-      if(a.pv<=0||r()>.55)return;const cibles=coureurs.filter(x=>x!==a&&x.pv>0&&!allies(a,x));if(!cibles.length)return;
+      if(a.sante<=0||r()>.55)return;const cibles=coureurs.filter(x=>x!==a&&x.sante>0&&!allies(a,x));if(!cibles.length)return;
       const c=pioche(r,cibles),x=duel(S,r,a,c);lignes.push(x.txt);
       if(c.resultat)c.resultat.txt+=' Dans la mêlée : '+x.txt;if(a.resultat)a.resultat.txt+=' Dans la mêlée : '+x.txt;
     });
@@ -542,7 +552,7 @@ function resoudreManche(S,r){
     const calmes=[];
     S.paires.forEach(([ia,ib])=>{
       const a=par(ia),c=par(ib);
-      if(!a.vivant||!c.vivant||a.pv<=0||c.pv<=0){[[a,c],[c,a]].forEach(([x,y])=>{if(x.vivant&&x.pv>0)x.resultat={titre:S.scenes[x.id].titre,choix:'',txt:y.nom+' s\u2019effondre avant que vous ne vous croisiez.',effets:[],manche:S.manche};});return;}
+      if(!a.vivant||!c.vivant||a.sante<=0||c.sante<=0){[[a,c],[c,a]].forEach(([x,y])=>{if(x.vivant&&x.sante>0)x.resultat={titre:S.scenes[x.id].titre,choix:'',txt:y.nom+' s\u2019effondre avant que vous ne vous croisiez.',effets:[],manche:S.manche};});return;}
       const res=resoudrePaire(S,r,a,c);
       [a,c].forEach(j=>{const o=S.scenes[j.id].options.find(x=>x.id===j.rep);j.resultat={titre:S.scenes[j.id].titre,choix:o?o.txt:'(pas de choix : tu restes sur tes gardes)',txt:res.prive[j.id]||res.txt,effets:[],manche:S.manche,auto:!j.rep};});
       if(res.titre==='Rencontre'&&S.scenes[ia].allie)calmes.push(res.txt);else sc.push({ico:res.ico,titre:res.titre,txt:res.txt});
@@ -550,7 +560,7 @@ function resoudreManche(S,r){
     verifierMorts();
     // 2. Scènes solo et événements
     const ailleurs=[],touches=[];
-    if(!reste1())J.filter(j=>j.vivant&&j.pv>0&&S.scenes[j.id]&&S.scenes[j.id].type!=='rencontre').forEach(j=>{
+    if(!reste1())J.filter(j=>j.vivant&&j.sante>0&&S.scenes[j.id]&&S.scenes[j.id].type!=='rencontre').forEach(j=>{
       const inst=S.scenes[j.id],x=jouerOption(S,j,inst,r,{cause:'blessé : '+inst.titre.toLowerCase()});
       if(inst.type==='event'&&inst.cle!=='largage')touches.push(j.nom+(x.pub.length?' ('+x.pub.join(', ')+')':' s’en sort'));
       else if(x.pub.length)ailleurs.push(j.nom+' — '+inst.titre+' : '+x.pub.join(', '));
@@ -561,10 +571,10 @@ function resoudreManche(S,r){
     if(b0.type==='betes')sc.push(S.frappe?{ico:E.betes.ico,titre:E.betes.nom,txt:touches.length?touches.join(' · ')+'.':lieuNom(S,b0.zone)+' : personne à se mettre sous la dent.'}:{ico:'👀',titre:'Fausse alerte',txt:E.betes.nom+' : personne ne les a vues.'});
     if(b0.type==='global'){
       if(S.frappe){
-        S.paires.flat().map(par).filter(j=>j.vivant&&j.pv>0&&!lieuDe(S,j.zone).tags.includes('abri')).forEach(j=>{
+        S.paires.flat().map(par).filter(j=>j.vivant&&j.sante>0&&!lieuDe(S,j.zone).tags.includes('abri')).forEach(j=>{
           const k=j.objets.indexOf('anti_global');
           if(k>=0){j.objets.splice(k,1);touches.push(j.nom+' (sauvé par '+objetNom(S,'anti_global')+')');}
-          else if(1+Math.floor(r()*6)+j.stats.endurance<7){blesse(j,1,E.global.cause);touches.push(j.nom+' (−1 PV)');if(j.resultat)j.resultat.txt+=' '+E.global.nom+' : −1 PV.';}
+          else if(1+Math.floor(r()*6)+j.stats.survie/10<7){const d=blesse(j,1,E.global.cause);touches.push(j.nom+' (−'+d+' Santé)');if(j.resultat)j.resultat.txt+=' '+E.global.nom+' : −'+d+' Santé.';}
         });
         sc.push({ico:E.global.ico,titre:E.global.nom,txt:touches.length?touches.join(' · ')+'.':'Tout le monde a trouvé un abri.'});
       }else sc.push({ico:'🌤️',titre:'Accalmie',txt:E.global.nom+' : fausse alerte.'});
@@ -573,27 +583,27 @@ function resoudreManche(S,r){
     // 3. Finale
     if(S.manche>=FINALE&&!reste1()){
       const v=viv(),n=1+Math.floor((S.manche-FINALE)/2);v.forEach(j=>blesse(j,n,E.finale.cause));
-      sc.push({ico:E.finale.ico,titre:E.finale.nom,txt:liste(v.map(j=>j.nom))+' : −'+n+' PV.'});verifierMorts();
+      sc.push({ico:E.finale.ico,titre:E.finale.nom,txt:liste(v.map(j=>j.nom))+' perdent de la Santé.'});verifierMorts();
     }
   }
   // 3 bis. Faim et soif
   if(S.manche>=3&&!reste1()){
-    const af=[];viv().forEach(j=>{if(aTag(S,j.zone,'eau')&&j.soif<6){nourrir(j,0,3);if(j.resultat)j.resultat.txt+=' 💧 Tu bois à ta soif.';}});
-    viv().forEach(j=>{if(j.soif<=0&&S.nuit){blesse(j,1,'mort de soif');af.push(j.nom+' (soif)');if(j.resultat)j.resultat.txt+=' 💧 La soif te coûte 1 PV.';}else if(j.faim<=0&&!S.nuit){blesse(j,1,'mort de faim');af.push(j.nom+' (faim)');if(j.resultat)j.resultat.txt+=' 🍖 La faim te coûte 1 PV.';}});
-    if(af.length)sc.push({ico:'🥀',titre:'Privations',txt:liste(af)+' : −1 PV.'});
+    const af=[];viv().forEach(j=>{if(aTag(S,j.zone,'eau')&&j.stats.survie<100){nourrir(j,0,1.5);if(j.resultat)j.resultat.txt+=' 💧 Tu bois à ta soif.';}});
+    viv().forEach(j=>{if(j.stats.survie<=0){const d=blesse(j,1,'mort de faim et de soif');af.push(j.nom);if(j.resultat)j.resultat.txt+=' 🥀 Affamé et assoiffé : −'+d+' Santé.';}});
+    if(af.length)sc.push({ico:'🥀',titre:'Privations',txt:liste(af)+' : la faim et la soif les rongent.'});
     verifierMorts();
   }
   // 4. Fermeture
   if(S.fermeture&&!reste1()){
     const z=S.fermeture,v=viv().filter(j=>j.zone===z);
-    v.forEach(j=>{blesse(j,1,'piégé : '+lieuNom(S,z)+' '+T.fermee);j.zone='centre';if(j.resultat)j.resultat.txt+=' '+lieuNom(S,z)+' ferme : tu fuis vers '+lieuNom(S,'centre')+' (−1 PV).';});
+    v.forEach(j=>{const d=blesse(j,1,'piégé : '+lieuNom(S,z)+' '+T.fermee);j.zone='centre';if(j.resultat)j.resultat.txt+=' '+lieuNom(S,z)+' ferme : tu fuis vers '+lieuNom(S,'centre')+' (−'+d+' Santé).';});
     S.fermees.push(z);delete S.pieges[z];S.fermeture=null;
-    sc.push({ico:'⛔',titre:'Zone fermée',txt:lieuNom(S,z)+' : '+T.fermee+'.'+(v.length?' '+liste(v.map(j=>j.nom))+' fui'+(v.length>1?'ent':'t')+' vers '+lieuNom(S,'centre')+' (−1 PV).':'')});
+    sc.push({ico:'⛔',titre:'Zone fermée',txt:lieuNom(S,z)+' : '+T.fermee+'.'+(v.length?' '+liste(v.map(j=>j.nom))+' fui'+(v.length>1?'ent':'t')+' vers '+lieuNom(S,'centre')+', blessé'+(v.length>1?'s':'')+'.':'')});
     verifierMorts();
   }
   // 5. Sponsors automatiques
   if(viv().length>1){
-    const auto=viv().filter(j=>r()<Math.min(.3,.025*j.pop)).map(j=>{const type=j.pv<j.pvMax&&S.manche<FINALE?'soin':pioche(r,['arme','defense','protection']);return j.nom+' reçoit '+livrer(S,r,j,type);});
+    const auto=viv().filter(j=>r()<Math.min(.3,.00625*j.soutiens)).map(j=>{const type=j.sante<80&&S.manche<FINALE?'soin':pioche(r,['arme','defense','protection']);return j.nom+' reçoit '+livrer(S,r,j,type);});
     if(auto.length)sc.push({ico:'🪂',titre:'Le public a parlé',txt:'Les sponsors récompensent leurs favoris : '+auto.join(', ')+'.'});
   }
   J.forEach(j=>{if(j.piegeTxt&&j.resultat)j.resultat.txt=j.piegeTxt+' '+j.resultat.txt;j.piegeTxt='';if(!j.vivant&&j.mortManche===S.manche&&j.resultat)j.resultat.mort=j.cause;});
@@ -626,7 +636,7 @@ function mjAuto(S,r){
     }
   }
   if(S.budgetMj>0&&['deplacement','scene'].includes(S.phase)){
-    const c=v.filter(j=>j.pv===1&&j.pop>=6&&!S.colisFile.some(x=>x.cible===j.id)).sort((a,b)=>b.pop-a.pop)[0];
+    const c=v.filter(j=>j.sante<=30&&j.soutiens>=24&&!S.colisFile.some(x=>x.cible===j.id)).sort((a,b)=>b.soutiens-a.soutiens)[0];
     if(c&&r()<.5)envoyerColis(S,'mj',c.id,'soin');
   }
   ann.forEach(a=>annoncer(S,a));
@@ -646,4 +656,4 @@ function classement(S){
   return(g?[g]:[]).concat(morts.filter(j=>j!==g));
 }
 
-if(typeof module!=='undefined')module.exports={STAT_MAX,MAX_JOUEURS,ALLIANCE_MAX,FINALE,FERMETURE_DEBUT,ROLES,COLIS,ETAPES,th,lieuDe,lieuNom,voisins,ouvert,accessibles,objetNom,liste,etoiles,allies,membres,alea,pioche,melange,remplir,chanceTest,chanceTouche,chanceCache,chanceButin,etatInitial,ajouterJoueur,moisson,lancerEtape,repondreScene,resoudreEtape,applaudir,raisonRefusProposition,proposer,repondre,rompre,envoyerColis,debutManche,choisirDestination,finDeplacement,resoudreManche,texteBulletin,classement,mjAuto,genererMonde,parier,classementParis,lieuxPublics,aTag,ARCHETYPES,TRAITS,THEMES,STATS,SAVOIRS,DISPOSITION,CHEMINS,TONS};
+if(typeof module!=='undefined')module.exports={STAT_MAX,MAX_JOUEURS,ALLIANCE_MAX,FINALE,FERMETURE_DEBUT,ROLES,COLIS,ETAPES,th,lieuDe,lieuNom,voisins,ouvert,accessibles,objetNom,liste,etoiles,allies,membres,alea,pioche,melange,remplir,chanceTest,chanceTouche,chanceCache,chanceButin,etatInitial,ajouterJoueur,moisson,lancerEtape,repondreScene,resoudreEtape,applaudir,raisonRefusProposition,proposer,repondre,rompre,envoyerColis,debutManche,choisirDestination,finDeplacement,resoudreManche,texteBulletin,classement,mjAuto,genererMonde,parier,classementParis,lieuxPublics,aTag,ARCHETYPES,TRAITS,THEMES,STATS,CARACS,bouger,instantane,SAVOIRS,DISPOSITION,CHEMINS,TONS};
