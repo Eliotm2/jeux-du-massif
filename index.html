@@ -264,7 +264,7 @@ const lien=role=>location.origin+location.pathname+'?salle='+SALLE+'&role='+role
 
 /* Transport. Avec CONFIG rempli : Supabase Realtime (Broadcast, canal public), jouable à distance.
    Sans CONFIG : entre onglets du même navigateur, pour tester. */
-const CONFIG={url:'',cle:''}; // URL du projet Supabase et clé « publishable »
+const CONFIG={url:'https://avdudlzycwrxcdupkgdc.supabase.co',cle:'sb_publishable_7ij_WTjvEpJx6lVMR2z9Xg_kv8gpR5K'}; // URL du projet Supabase et clé « publishable »
 function transport(salle,recevoir){
   if(CONFIG.url&&CONFIG.cle&&window.supabase){
     const canal=window.supabase.createClient(CONFIG.url,CONFIG.cle).channel('massif-'+salle);
