@@ -3,251 +3,108 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Les Jeux du Massif</title>
+<title>Les Jeux</title>
 <style>
-:root{--nuit:#0b1524;--roche:#16263b;--glace:#e9f3fb;--brume:#8ea6bd;--secours:#ff7a45;--ok:#43d9ad;--danger:#ff4d5e}
+:root{--nuit:#0b1524;--roche:#16263b;--glace:#e9f3fb;--brume:#8ea6bd;--secours:#ff7a45;--ok:#43d9ad;--danger:#ff4d5e;--or:#f9c74f}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:var(--nuit);color:var(--glace);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{background:linear-gradient(180deg,#0b1524 0%,#13243a 60%,#1d3550 100%) fixed}
-h1,h2,h3{margin:0;letter-spacing:.06em;text-transform:uppercase;font-weight:800}
-button{font:inherit;color:var(--glace);background:var(--roche);border:1px solid #2c4566;border-radius:10px;padding:.7em 1em;cursor:pointer}
+body.classique{background:linear-gradient(180deg,#120d0a 0%,#221a12 60%,#2e2416 100%) fixed;--secours:#e0a030;--roche:#2a2017}
+h1,h2,h3{margin:0;letter-spacing:.05em;text-transform:uppercase;font-weight:800}
+h3{font-size:.95rem}
+button{font:inherit;color:var(--glace);background:var(--roche);border:1px solid #2c4566;border-radius:10px;padding:.65em .9em;cursor:pointer}
 button:hover{border-color:var(--brume)}
 button.sel{background:var(--secours);border-color:var(--secours);color:#1a0d05;font-weight:700}
 button.primaire{background:var(--secours);border-color:var(--secours);color:#1a0d05;font-weight:800}
+button.danger{border-color:var(--danger);color:#ffb3ba}
+button.mini{padding:.35em .6em;font-size:.85em}
 button:disabled{opacity:.35;cursor:not-allowed}
-input,select{font:inherit;padding:.7em;border-radius:10px;border:1px solid #2c4566;background:#0e1c2e;color:var(--glace);width:100%}
-.page{max-width:560px;margin:0 auto;padding:20px;display:flex;flex-direction:column;gap:14px}
-.bloc{background:rgba(22,38,59,.85);border:1px solid #24405f;border-radius:14px;padding:14px}
-.petit{color:var(--brume);font-size:.9em}
+input,select{font:inherit;padding:.65em;border-radius:10px;border:1px solid #2c4566;background:#0e1c2e;color:var(--glace)}
+input{width:100%}
+.page{max-width:600px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.bloc{background:rgba(22,38,59,.85);border:1px solid #24405f;border-radius:14px;padding:12px}
+.petit{color:var(--brume);font-size:.88em}
 .grille{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.grille3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ligne{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bulletin{border-left:4px solid var(--secours);padding:.5em .8em;background:rgba(255,122,69,.12);border-radius:6px}
 .alerte{border-left:4px solid var(--danger);padding:.5em .8em;background:rgba(255,77,94,.12);border-radius:6px}
-.coeurs{letter-spacing:.1em}
-/* Arène */
-.arene{padding:18px 24px;display:grid;grid-template-columns:1fr 300px;grid-template-rows:auto 1fr auto;gap:16px;min-height:100vh}
-.arene header{grid-column:1/3;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-.arene header h1{font-size:1.8rem}
-.chrono{margin-left:auto;font-size:2rem;font-variant-numeric:tabular-nums;font-weight:800}
-.carte-massif{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-content:start}
-.zone{position:relative;min-height:150px;border-radius:14px;padding:12px;border:1px solid #2c4566;background:linear-gradient(160deg,#1c3350,#12233a);overflow:hidden}
-.zone::after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(180deg,transparent,rgba(233,243,251,.07));clip-path:polygon(0 100%,18% 30%,34% 70%,52% 10%,70% 60%,86% 35%,100% 100%)}
-.zone.fermee{opacity:.3;filter:grayscale(1)}
-.zone.bientot{border-color:var(--danger);box-shadow:0 0 0 2px rgba(255,77,94,.35) inset}
-.zone.largage{border-color:var(--ok)}
-.zone h3{font-size:1rem}
-.jetons{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;position:relative;z-index:1}
-.jeton{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#0b1524;border:2px solid rgba(255,255,255,.7)}
-.liste{display:flex;flex-direction:column;gap:6px}
-.ligne{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(14,28,46,.7)}
-.ligne.mort{opacity:.35;text-decoration:line-through}
-.ligne .nom{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pastille{width:10px;height:10px;border-radius:50%;background:#33485f}
+.demande{border:2px solid var(--or);background:rgba(249,199,79,.1);border-radius:12px;padding:10px}
+.coeurs{letter-spacing:.08em;white-space:nowrap}
+.etoiles{color:var(--or);letter-spacing:.05em;white-space:nowrap}
+.jeton{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;font-weight:800;font-size:.75rem;color:#0b1524;border:2px solid rgba(255,255,255,.7);flex:none}
+.pastille{width:10px;height:10px;border-radius:50%;background:#33485f;flex:none}
 .pastille.pret{background:var(--ok)}
-.barre{grid-column:1/3;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-table{width:100%;border-collapse:collapse;font-size:.92em}
-td,th{padding:6px;border-bottom:1px solid #24405f;text-align:left}
-/* Cinématiques */
+.stat{display:grid;grid-template-columns:24px 92px 1fr 22px;align-items:center;gap:6px;font-size:.9em}
+.barre-stat{height:8px;border-radius:4px;background:#0e1c2e;overflow:hidden}
+.barre-stat i{display:block;height:100%;background:linear-gradient(90deg,var(--secours),var(--or))}
+.tribut{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(14,28,46,.7)}
+.tribut.mort{opacity:.35}
+.tribut .nom{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tribut .nom small{display:block;color:var(--brume);font-size:.75em}
+.allie{width:8px;align-self:stretch;border-radius:4px;flex:none}
+.fil{display:flex;flex-direction:column;gap:4px;font-size:.92em}
+.fil div{padding:4px 8px;border-radius:6px;background:rgba(14,28,46,.6)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#24405f;border:1px solid var(--secours);padding:10px 14px;border-radius:10px;z-index:20;max-width:90vw}
+svg.carte{width:100%;height:auto;display:block;user-select:none}
+.carte .lien{stroke:#2c4566;stroke-width:.6}
+.carte .zone circle{fill:#1c3350;stroke:#3a5a80;stroke-width:.6}
+.classique .carte .zone circle{fill:#3a2c1c;stroke:#6b5235}
+.carte .zone text{fill:var(--glace);font-size:3.3px;font-weight:700;text-anchor:middle;paint-order:stroke;stroke:#0b1524;stroke-width:.8px}
+.carte .zone.fermee circle{fill:#151b24;stroke:#333;opacity:.5}
+.carte .zone.fermee text{fill:#667}
+.carte .zone.danger circle{stroke:var(--danger);stroke-width:1.2;stroke-dasharray:2 1}
+.carte .zone.cata circle{stroke:#ff9f1c;stroke-width:1.3}
+.carte .zone.betes circle{stroke:#c77dff;stroke-width:1.3}
+.carte .zone.largage circle{stroke:var(--ok);stroke-width:1.3}
+.carte .zone.possible{cursor:pointer}
+.carte .zone.possible circle{fill:#24456b;stroke:var(--glace);stroke-width:.8}
+.carte .zone.choisie circle{fill:var(--secours);stroke:#fff;stroke-width:1}
+.carte .jeton-svg text{font-size:2.3px;font-weight:800;text-anchor:middle;dominant-baseline:central;fill:#0b1524}
+.arene{padding:14px 20px;display:grid;grid-template-columns:1fr 330px;grid-template-rows:auto 1fr;gap:14px;min-height:100vh}
+.arene>header{grid-column:1/3;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.arene>header h1{font-size:1.6rem}
+.chrono{margin-left:auto;font-size:2rem;font-variant-numeric:tabular-nums;font-weight:800}
+.colonne{display:flex;flex-direction:column;gap:12px;min-width:0}
+.vedette{text-align:center;padding:30px}
+.vedette .grand{font-size:clamp(2rem,5vw,3.6rem);font-weight:900;text-transform:uppercase}
+.carte-wrap{max-width:720px;margin:0 auto;width:100%}
+table{width:100%;border-collapse:collapse;font-size:.88em}
+td,th{padding:5px;border-bottom:1px solid #24405f;text-align:left;vertical-align:top}
 #cine{position:fixed;inset:0;z-index:10;background:radial-gradient(ellipse at 50% 120%,#24405f 0%,#060c16 70%);display:grid;place-items:center;cursor:pointer;overflow:hidden}
+.classique #cine{background:radial-gradient(ellipse at 50% 120%,#5a3d1c 0%,#0d0804 70%)}
 #cine[hidden]{display:none}
 #cine::before{content:"";position:absolute;inset:auto 0 0 0;height:38%;background:#0a1322;clip-path:polygon(0 100%,0 60%,12% 25%,22% 55%,35% 5%,47% 50%,58% 20%,70% 58%,82% 12%,92% 48%,100% 30%,100% 100%)}
+.classique #cine::before{background:#100b06;clip-path:polygon(0 100%,0 70%,8% 55%,15% 68%,24% 40%,33% 62%,45% 48%,55% 66%,66% 44%,76% 63%,88% 50%,100% 65%,100% 100%)}
 .neige{position:absolute;inset:-100% 0 0 0;background-image:radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(2px 2px at 90px 120px,#fff,transparent),radial-gradient(1.5px 1.5px at 150px 60px,#fff,transparent),radial-gradient(2px 2px at 210px 170px,#fff,transparent);background-size:240px 200px;opacity:.5;animation:neige 9s linear infinite}
+.classique .neige{background-image:radial-gradient(2px 2px at 20px 30px,#ffb347,transparent),radial-gradient(1.5px 1.5px at 150px 60px,#ff7b00,transparent);opacity:.35;animation-direction:reverse}
 @keyframes neige{to{transform:translateY(50%)}}
-.carte{position:relative;text-align:center;max-width:900px;padding:30px;animation:entree .9s ease both}
-.carte .ico{font-size:5rem;animation:pulse 2s ease infinite}
-.carte h1{font-size:clamp(2rem,6vw,4.2rem);text-shadow:0 4px 30px rgba(0,0,0,.6)}
-.carte p{font-size:clamp(1.1rem,2.6vw,1.9rem);color:#cfe0ee;line-height:1.4}
-.carte.mort h1{color:var(--danger)}
-.carte.mort{animation:entree .9s ease both,secousse .5s ease}
-.carte.victoire h1{color:#f9c74f}
+.carteCine{position:relative;text-align:center;max-width:960px;padding:30px;animation:entree .9s ease both}
+.carteCine .ico{font-size:5rem;animation:pulse 2s ease infinite}
+.carteCine h1{font-size:clamp(2rem,6vw,4.2rem);text-shadow:0 4px 30px rgba(0,0,0,.6)}
+.carteCine p{font-size:clamp(1.1rem,2.6vw,1.9rem);color:#cfe0ee;line-height:1.4}
+.carteCine.mort h1{color:var(--danger)}
+.carteCine.mort{animation:entree .9s ease both,secousse .5s ease}
+.carteCine.victoire h1{color:var(--or)}
+.carteCine .suite{position:absolute;bottom:-30px;left:0;right:0;font-size:.85rem;color:var(--brume)}
 @keyframes entree{from{opacity:0;transform:translateY(30px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes pulse{50%{transform:scale(1.08)}}
 @keyframes secousse{20%{transform:translateX(-14px)}40%{transform:translateX(12px)}60%{transform:translateX(-8px)}80%{transform:translateX(5px)}}
-@media (max-width:900px){.arene{grid-template-columns:1fr}.arene header,.barre{grid-column:1}.carte-massif{grid-template-columns:repeat(2,1fr)}}
-@media (prefers-reduced-motion:reduce){.neige,.carte,.carte .ico{animation:none}}
+@media (max-width:950px){.arene{grid-template-columns:1fr}.arene>header{grid-column:1}}
+@media (prefers-reduced-motion:reduce){.neige,.carteCine,.carteCine .ico{animation:none}}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div id="cine" hidden></div>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script id="moteur">
-/* ===== Moteur de jeu : aucune dépendance au navigateur, testable sous Node ===== */
-const ZONES=[
-  {id:'front',nom:'Front de neige',butin:.45},
-  {id:'foret',nom:'Forêt',butin:.4},
-  {id:'telesiege',nom:'Télésiège',butin:.5},
-  {id:'refuge',nom:'Refuge',butin:.3},
-  {id:'crete',nom:'Crête',butin:.7},
-  {id:'glacier',nom:'Glacier',butin:.8}
-];
-const OBJETS={piolet:'un piolet',dva:'un DVA',thermos:'un thermos',trousse:'une trousse de secours'};
-const ACTIONS=['fouiller','cacher','attaquer','allier'];
-const ORDRE_FERMETURE=['glacier','crete','telesiege','foret'];
-const COULEURS=['#ff7a45','#4cc9f0','#f9c74f','#90be6d','#f28482','#b79cff','#43d9ad','#ffd6a5','#e56bff','#9bb1ff'];
-const PV_DEPART=3,PV_MAX=4,MAX_JOUEURS=10,MANCHE_NUIT=9;
-
-function alea(graine){let a=graine>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
-const pioche=(r,t)=>t[Math.floor(r()*t.length)];
-const zoneNom=id=>(ZONES.find(z=>z.id===id)||{nom:id}).nom;
-const liste=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' et '+n[n.length-1];
-
-function etatInitial(salle){return{salle,phase:'lobby',manche:0,joueurs:[],fermees:[],fermeture:null,bulletin:null,scenes:[],fini:false,vainqueur:null,finChoix:0,annonce:null,mj:false,v:0};}
-
-function ajouterJoueur(S,id,nom){
-  nom=String(nom||'').trim().slice(0,16);
-  if(!id||!nom)return false;
-  const deja=S.joueurs.find(j=>j.id===id);
-  if(deja){if(S.phase==='lobby')deja.nom=nom;return true;}
-  if(S.phase!=='lobby'||S.joueurs.length>=MAX_JOUEURS)return false;
-  S.joueurs.push({id,nom,pv:PV_DEPART,zone:'front',objets:[],vivant:true,choix:null,pacte:null,couleur:COULEURS[S.joueurs.length]});
-  return true;
-}
-
-function tirerBulletin(S,r){
-  if(S.manche>=MANCHE_NUIT)return{type:'nuit',p:1};
-  if(S.manche===1)return{type:'largage',zone:'front',p:1};
-  const ouvertes=ZONES.filter(z=>!S.fermees.includes(z.id));
-  const types=['calme','tempete','largage'];
-  if(ouvertes.some(z=>z.id==='crete'||z.id==='glacier'))types.push('avalanche','avalanche');
-  const type=pioche(r,types);
-  if(type==='largage')return{type,zone:pioche(r,ouvertes).id,p:1};
-  return{type,p:type==='calme'?1:.7};
-}
-
-function texteBulletin(b){
-  if(!b)return'';
-  const sur=b.p>=1&&b.mj?' (certain)':'';
-  switch(b.type){
-    case'calme':return'Grand beau sur le massif. Rien à signaler.';
-    case'avalanche':return'Risque d’avalanche 4/5 sur la Crête et le Glacier'+sur+'. Seul un DVA sauve.';
-    case'tempete':return'Tempête annoncée'+sur+' : seul le Refuge protège (ou un thermos).';
-    case'largage':return'Largage hélico sur : '+zoneNom(b.zone)+'. Y fouiller = objet garanti.';
-    case'nuit':return'La nuit tombe : hypothermie pour tous, à chaque manche.';
-  }
-  return'';
-}
-
-function debutManche(S,r,dureeMs,maintenant){
-  S.manche++;
-  S.joueurs.forEach(j=>{j.choix=null;j.pacte=null;});
-  const i=S.manche-3;
-  S.fermeture=(i>=0&&i<ORDRE_FERMETURE.length)?ORDRE_FERMETURE[i]:null;
-  S.bulletin=tirerBulletin(S,r);
-  S.phase='choix';
-  S.finChoix=maintenant+dureeMs;
-}
-
-function resoudre(S,r){
-  const sc=[],J=S.joueurs,par=id=>J.find(j=>j.id===id),viv=()=>J.filter(j=>j.vivant);
-  const ouverte=z=>ZONES.some(x=>x.id===z)&&!S.fermees.includes(z);
-  const blesse=(j,n,cause)=>{if(j.vivant&&n>0){if(j.avant==null)j.avant=j.pv;j.pv-=n;j.cause=cause;}};
-  const morts=()=>{
-    // Si tous les derniers tombent en même temps : le plus de PV avant le coup, puis le sac le plus rempli, puis le sort
-    const v=viv();
-    if(v.length>1&&v.every(j=>j.pv<=0)){
-      const garde=(t,f)=>{const max=Math.max(...t.map(f));return t.filter(j=>f(j)===max);};
-      let tetes=garde(garde(v,j=>j.avant),j=>j.objets.length);
-      const auSort=tetes.length>1,elu=auSort?pioche(r,tetes):tetes[0];
-      elu.pv=1;
-      sc.push({ico:'🫁',titre:'Dernier souffle',txt:auSort?'Tous s\u2019effondrent en même temps. La montagne en épargne un seul, au hasard : '+elu.nom+'.':elu.nom+' vacille… mais reste debout une seconde de plus que les autres.'});
-    }
-    J.forEach(j=>{j.avant=null;});
-    J.forEach(j=>{
-    if(!j.vivant||j.pv>0)return;
-    j.vivant=false;j.pv=0;
-    const t=j.tueur&&par(j.tueur);
-    let txt=j.nom+' est éliminé : '+j.cause+'.';
-    if(t&&t.vivant&&t.pv>0&&j.objets.length){t.objets=[...new Set([...t.objets,...j.objets])];txt+=' '+t.nom+' récupère son sac.';}
-    j.objets=[];
-    sc.push({type:'mort',ico:'💥',titre:'Coup de canon',txt});
-  });};
-
-  // 1. Déplacements (choix absent ou invalide = on se cache sur place)
-  viv().forEach(j=>{
-    let c=j.choix;
-    if(!c||!ouverte(c.zone)||!ACTIONS.includes(c.action))c={zone:ouverte(j.zone)?j.zone:'front',action:'cacher',cible:null};
-    c={zone:c.zone,action:c.action,cible:c.cible||null};
-    if(c.action==='attaquer'||c.action==='allier'){const b=par(c.cible);if(!b||!b.vivant||b.id===j.id){c.action='fouiller';c.cible=null;}}
-    j.choix=c;j.zone=c.zone;j.pacte=null;j.tueur=null;
-  });
-
-  // 2. Cordées (alliance réciproque dans la même zone)
-  viv().forEach(a=>{
-    if(a.choix.action!=='allier')return;
-    const b=par(a.choix.cible);
-    const reciproque=b.choix.action==='allier'&&b.choix.cible===a.id&&a.zone===b.zone;
-    if(reciproque){if(a.id<b.id){a.pacte=b.id;b.pacte=a.id;sc.push({ico:'🤝',titre:'Cordée',txt:a.nom+' et '+b.nom+' s’encordent ('+zoneNom(a.zone)+').'});}}
-    else if(!(b.choix.action==='attaquer'&&b.choix.cible===a.id&&b.zone===a.zone))sc.push({ico:'🕯️',titre:'Rendez-vous manqué',txt:a.nom+' attend '+b.nom+' ('+zoneNom(a.zone)+'). Personne ne vient.'});
-  });
-
-  // 3. Attaques (simultanées : les dégâts tombent après)
-  const coups=[];
-  const attaquants=viv().filter(a=>a.choix.action==='attaquer').map(a=>[r(),a]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
-  attaquants.forEach(a=>{
-    const b=par(a.choix.cible);
-    if(b.zone!==a.zone){sc.push({ico:'👣',titre:'Traque',txt:a.nom+' cherche '+b.nom+' ('+zoneNom(a.zone)+')… personne.'});return;}
-    if(b.choix.action==='cacher'&&r()>=(b.zone==='foret'?.25:.5)){sc.push({ico:'🌲',titre:'Bien caché',txt:b.nom+' retient son souffle. '+a.nom+' passe à côté.'});return;}
-    let d=1+(a.objets.includes('piolet')?1:0),txt,ico='⚔️',titre='Attaque';
-    if(b.choix.action==='allier'&&b.choix.cible===a.id){d*=2;ico='🗡️';titre='Trahison';txt=b.nom+' tendait la main à '+a.nom+'… qui frappe (−'+d+' PV).';}
-    else if(b.pacte){const c=par(b.pacte);d-=1;txt=d>0?a.nom+' attaque '+b.nom+', '+c.nom+' s’interpose (−'+d+' PV).':a.nom+' attaque '+b.nom+', mais '+c.nom+' pare le coup.';}
-    else txt=a.nom+' attaque '+b.nom+' ('+zoneNom(a.zone)+') : −'+d+' PV.';
-    coups.push([b,d,a]);sc.push({ico,titre,txt});
-  });
-  coups.forEach(([b,d,a])=>{if(d>0){blesse(b,d,'tombé sous les coups de '+a.nom);b.tueur=a.id;}});
-  morts();
-
-  // 4. Fouilles
-  const trouve=[],rien=[];
-  viv().filter(j=>j.choix.action==='fouiller').forEach(j=>{
-    const z=ZONES.find(z=>z.id===j.zone);
-    const largage=S.bulletin&&S.bulletin.type==='largage'&&S.bulletin.zone===j.zone;
-    if(largage||r()<z.butin+(j.pacte?.15:0)){
-      const o=pioche(r,Object.keys(OBJETS).filter(o=>o==='trousse'||!j.objets.includes(o)));
-      if(o==='trousse')j.pv=Math.min(PV_MAX,j.pv+1);else j.objets.push(o);
-      trouve.push(j.nom+' trouve '+OBJETS[o]);
-    }else rien.push(j.nom);
-  });
-  if(trouve.length||rien.length)sc.push({ico:'🎒',titre:'Fouilles',txt:[trouve.join(' · '),rien.length?liste(rien)+(rien.length>1?' rentrent bredouilles':' rentre bredouille'):''].filter(Boolean).join('. ')+'.'});
-
-  // 5. Bulletin
-  const b=S.bulletin||{type:'calme',p:1};
-  const frappe=r()<(b.p==null?1:b.p);
-  const subir=(victimes,objet,degats,cause)=>{const saufs=[],pris=[];victimes.forEach(j=>{const k=objet?j.objets.indexOf(objet):-1;if(k>=0){j.objets.splice(k,1);saufs.push(j.nom);}else{blesse(j,degats,cause);pris.push(j.nom);}});return[pris.length?liste(pris)+' : −'+degats+' PV':'',saufs.length?liste(saufs)+(saufs.length>1?' s’en sortent':' s’en sort')+' grâce à '+OBJETS[objet]:''].filter(Boolean).join('. ');};
-  if(b.type==='avalanche'){
-    if(!frappe)sc.push({ico:'⛰️',titre:'Fausse alerte',txt:'Le manteau tient. Pas d’avalanche cette fois.'});
-    else{const v=viv().filter(j=>j.zone==='crete'||j.zone==='glacier');sc.push({ico:'🌨️',titre:'Avalanche',txt:v.length?subir(v,'dva',2,'emporté par l’avalanche')+'.':'La pente part d’un bloc… sur des zones désertes.'});}
-  }else if(b.type==='tempete'){
-    if(!frappe)sc.push({ico:'🌤️',titre:'Accalmie',txt:'La tempête passe au large du massif.'});
-    else{const v=viv().filter(j=>j.zone!=='refuge');sc.push({ico:'🌬️',titre:'Tempête',txt:v.length?subir(v,'thermos',1,'mort de froid dans la tempête')+'.':'Tout le monde est au Refuge. La tempête hurle dehors.'});}
-  }else if(b.type==='nuit'){
-    const v=viv();sc.push({ico:'🌑',titre:'Nuit glaciale',txt:subir(v,null,1,'mort d’hypothermie')+'.'});
-  }
-  morts();
-
-  // 6. Fermeture de zone
-  if(S.fermeture){
-    const z=S.fermeture,v=viv().filter(j=>j.zone===z);
-    v.forEach(j=>{blesse(j,1,'piégé par la fermeture ('+zoneNom(z)+')');j.zone='front';});
-    S.fermees.push(z);S.fermeture=null;
-    sc.push({ico:'⛔',titre:'Zone fermée',txt:zoneNom(z)+' : accès fermé.'+(v.length?' '+liste(v.map(j=>j.nom))+(v.length>1?' redescendent':' redescend')+' en catastrophe (−1 PV).':'')});
-    morts();
-  }
-  if(!sc.length)sc.push({ico:'❄️',titre:'Silence',txt:'Rien ne bouge. La montagne retient son souffle.'});
-  const reste=viv();
-  if(reste.length<=1){S.fini=true;S.vainqueur=reste[0]?reste[0].id:null;}
-  S.scenes=sc;
-  return sc;
-}
-
-if(typeof module!=='undefined')module.exports={ZONES,OBJETS,ACTIONS,alea,pioche,etatInitial,ajouterJoueur,debutManche,resoudre,texteBulletin,zoneNom};
-</script>
-
+<script src="moteur.js"></script>
 <script>
-/* ===== Interface : arène (hôte), joueur, maître du jeu ===== */
+/* ===== Interface : arène (hôte), joueur, maître du jeu, faux joueurs ===== */
 const Q=new URLSearchParams(location.search);
 const ROLE=Q.get('role'),SALLE=(Q.get('salle')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
-const DUREE_CHOIX=90000,LOCAL=Q.get('local')==='1';
+const LOCAL=Q.get('local')==='1';
+const DUREES={defile:8000,entrainement:50000,interview:45000,choix:60000};
 const app=document.getElementById('app'),cine=document.getElementById('cine');
 
 function h(tag,attrs,...enfants){
@@ -258,13 +115,25 @@ function h(tag,attrs,...enfants){
   for(const c of enfants.flat(3)){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)));}
   return e;
 }
+function sv(tag,attrs,...enfants){
+  const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const k in attrs||{}){const v=attrs[k];if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!=null&&v!==false)e.setAttribute(k,v);}
+  for(const c of enfants.flat(3)){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)));}
+  return e;
+}
 const memo={lire(k){try{return sessionStorage.getItem(k);}catch(e){return null;}},ecrire(k,v){try{sessionStorage.setItem(k,v);}catch(e){}}};
-const coeurs=j=>'♥'.repeat(Math.max(0,j.pv))+'♡'.repeat(Math.max(0,PV_DEPART-j.pv));
-const lien=role=>location.origin+location.pathname+'?salle='+SALLE+'&role='+role;
+const lien=role=>location.origin+location.pathname+'?salle='+SALLE+'&role='+role+(LOCAL?'&local=1':'');
+const coeurs=j=>'♥'.repeat(Math.max(0,j.pv))+'♡'.repeat(Math.max(0,j.pvMax-j.pv));
+const etoilesTxt=j=>'★'.repeat(etoiles(j))+'☆'.repeat(5-etoiles(j));
+const initiales=j=>j.nom.slice(0,2).toUpperCase();
+const pct=x=>Math.round(x*100)+' %';
+function toast(txt){const t=h('div',{class:'toast'},txt);document.body.append(t);setTimeout(()=>t.remove(),3500);}
+const gardeFocus=()=>document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.garde==='1';
+function appliquerTheme(S){document.body.classList.toggle('classique',S&&S.theme==='classique');document.title=S?th(S).titre:'Les Jeux';}
 
 /* Transport. Avec CONFIG rempli : Supabase Realtime (Broadcast, canal public), jouable à distance.
-   Sans CONFIG : entre onglets du même navigateur, pour tester. */
-const CONFIG={url:'https://avdudlzycwrxcdupkgdc.supabase.co',cle:'sb_publishable_7ij_WTjvEpJx6lVMR2z9Xg_kv8gpR5K'}; // URL du projet Supabase et clé « publishable »
+   Sans CONFIG, ou avec ?local=1 : entre onglets du même navigateur, pour tester. */
+const CONFIG={url:'https://avdudlzycwrxcdupkgdc.supabase.co',cle:'sb_publishable_7ij_WTjvEpJx6lVMR2z9Xg_kv8gpR5K'};
 function transport(salle,recevoir){
   if(!LOCAL&&CONFIG.url&&CONFIG.cle&&window.supabase){
     const canal=window.supabase.createClient(CONFIG.url,CONFIG.cle).channel('massif-'+salle);
@@ -285,250 +154,507 @@ function audio(){ctxAudio=ctxAudio||new(window.AudioContext||window.webkitAudioC
 function bruit(duree,frequence,volume){try{const c=audio(),n=Math.floor(c.sampleRate*duree),buf=c.createBuffer(1,n,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);const s=c.createBufferSource();s.buffer=buf;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=frequence;const g=c.createGain();g.gain.value=volume;s.connect(f);f.connect(g);g.connect(c.destination);s.start();}catch(e){}}
 const sonCanon=()=>bruit(1.8,160,1.4),sonVent=()=>bruit(4,700,.3);
 function bip(f,d){try{const c=audio(),o=c.createOscillator(),g=c.createGain();o.frequency.value=f||660;d=d||.18;g.gain.setValueAtTime(.15,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d);}catch(e){}}
+function fanfare(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>bip(f,.35),i*180));}
 
-/* Cinématiques : suite de cartes plein écran, clic = carte suivante */
-function jouer(cartes,fin){
+/* Cinématiques : cartes plein écran, clic = carte suivante */
+function jouer(cartes,fin,surCarte){
   let i=-1,minuterie;
   const suivante=()=>{
     clearTimeout(minuterie);i++;
-    if(i>=cartes.length){cine.hidden=true;cine.onclick=null;if(fin)fin();return;}
+    if(i>=cartes.length){cine.hidden=true;cine.onclick=null;if(surCarte)surCarte(null);if(fin)fin();return;}
     const c=cartes[i];
-    cine.replaceChildren(h('div',{class:'neige'}),h('div',{class:'carte '+(c.classe||'')},c.ico&&h('div',{class:'ico'},c.ico),c.titre&&h('h1',{},c.titre),c.texte&&h('p',{},c.texte)));
+    cine.replaceChildren(h('div',{class:'neige'}),h('div',{class:'carteCine '+(c.classe||'')},c.ico&&h('div',{class:'ico'},c.ico),c.titre&&h('h1',{},c.titre),c.texte&&h('p',{},c.texte),h('div',{class:'suite'},'clic = suite · '+(i+1)+'/'+cartes.length)));
     cine.hidden=false;
     if(c.son)c.son();
-    minuterie=setTimeout(suivante,c.duree||3800);
+    if(surCarte)surCarte({ico:c.ico||'',titre:c.titre||'',texte:c.texte||''});
+    minuterie=setTimeout(suivante,c.duree||4000);
   };
   cine.onclick=suivante;suivante();
 }
 
+/* ---------- Carte de l'arène ---------- */
+function carteArene(S,o){
+  o=o||{};const T=th(S),b=S.bulletin||{},enJeu=['choix','resolution'].includes(S.phase);
+  const pos={};T.zones.forEach(z=>pos[z.id]=z);
+  const racine=sv('svg',{viewBox:'-6 -6 112 112',class:'carte'});
+  racine.append(sv('defs',{},sv('marker',{id:'fl',viewBox:'0 0 10 10',refX:'9',refY:'5',markerWidth:'4',markerHeight:'4',orient:'auto-start-reverse'},sv('path',{d:'M0 0L10 5L0 10z',fill:'#fff'}))));
+  const A=anneau(S);
+  A.forEach((id,i)=>{const a=pos[id],c=pos.centre,n=pos[A[(i+1)%A.length]];racine.append(sv('line',{class:'lien',x1:a.x,y1:a.y,x2:c.x,y2:c.y}),sv('line',{class:'lien',x1:a.x,y1:a.y,x2:n.x,y2:n.y}));});
+  T.zones.forEach(z=>{
+    let cl='zone';
+    if(S.fermees.includes(z.id))cl+=' fermee';
+    else if(enJeu||S.phase==='fin'){
+      if(S.fermeture===z.id)cl+=' danger';
+      else if(b.type==='cata'&&(b.zones||[]).includes(z.id))cl+=' cata';
+      else if(b.type==='betes'&&b.zone===z.id)cl+=' betes';
+      else if(b.type==='largage'&&b.zone===z.id)cl+=' largage';
+    }
+    if(o.accessibles&&o.accessibles.includes(z.id))cl+=' possible';
+    if(o.choisie===z.id)cl+=' choisie';
+    const g=sv('g',{class:cl},sv('circle',{cx:z.x,cy:z.y,r:z.id==='centre'?13:10.5}),
+      sv('text',{x:z.x,y:z.y+(z.y<50?-12.5:z.id==='centre'?-15:15.5)},z.nom+(S.fermees.includes(z.id)?' ⛔':'')));
+    const tags=(z.tags||[]).map(t=>({abri:'🏠',cache:'🌲',cata:'⚠️'}[t])).join('');
+    if(tags)g.append(sv('text',{x:z.x,y:z.y+(z.y<50?15.5:z.id==='centre'?17:-12.5),style:'font-size:3px'},tags));
+    if(o.onZone&&o.accessibles&&o.accessibles.includes(z.id))g.addEventListener('click',()=>o.onZone(z.id));
+    racine.append(g);
+  });
+  if(o.fleches)S.joueurs.forEach(j=>{
+    if(!j.vivant||!j.choix||j.choix.zone===j.zone||!pos[j.choix.zone])return;
+    const a=pos[j.zone],c=pos[j.choix.zone],dx=c.x-a.x,dy=c.y-a.y,l=Math.hypot(dx,dy)||1;
+    racine.append(sv('line',{x1:a.x+dx/l*6,y1:a.y+dy/l*6,x2:c.x-dx/l*8,y2:c.y-dy/l*8,stroke:j.couleur,'stroke-width':'.9','marker-end':'url(#fl)',opacity:'.9'}));
+  });
+  T.zones.forEach(z=>{
+    const ici=S.joueurs.filter(j=>j.vivant&&j.zone===z.id),n=ici.length;
+    ici.forEach((j,i)=>{
+      const ang=n===1?0:i/n*Math.PI*2-Math.PI/2,R=n===1?0:(n>5?7.2:5.6),x=z.x+Math.cos(ang)*R,y=z.y+Math.sin(ang)*R;
+      const al=j.alliance&&S.alliances[j.alliance];
+      const g=sv('g',{class:'jeton-svg'},sv('circle',{cx:x,cy:y,r:2.9,fill:j.couleur,stroke:al?al.couleur:(o.moi===j.id?'#fff':'#0b1524'),'stroke-width':al||o.moi===j.id?'1':'.4'}),sv('text',{x,y},initiales(j)),sv('title',{},j.nom));
+      racine.append(g);
+    });
+  });
+  return racine;
+}
+
+/* ---------- Éléments communs ---------- */
+function ligneTribut(S,j,o){
+  o=o||{};const al=j.alliance&&S.alliances[j.alliance];
+  return h('div',{class:'tribut'+(j.vivant?'':' mort')},
+    h('div',{class:'allie',style:'background:'+(al?al.couleur:'transparent'),title:al?'Alliance':''}),
+    h('div',{class:'jeton',style:'background:'+j.couleur},initiales(j)),
+    h('div',{class:'nom'},j.nom,h('small',{},(j.district||'')+(j.note?' · juges '+j.note+'/12':'')+(j.kills?' · '+j.kills+' ☠':''))),
+    S.phase!=='lobby'&&h('div',{style:'text-align:right'},h('div',{class:'coeurs'},j.vivant?coeurs(j):'✝'),h('div',{class:'etoiles',style:'font-size:.75em'},etoilesTxt(j))),
+    o.pret!=null&&j.vivant&&h('div',{class:'pastille'+(o.pret?' pret':''),title:o.pret?'Prêt':'Réfléchit'}));
+}
+function ficheStats(S,j){
+  return h('div',{style:'display:flex;flex-direction:column;gap:4px'},STATS.map(([k,ico,nom])=>h('div',{class:'stat'},h('span',{},ico),h('span',{},nom),h('div',{class:'barre-stat'},h('i',{style:'width:'+(j.stats[k]/9*100)+'%'})),h('b',{},j.stats[k]))));
+}
+function fiche(S,j,ouverte){
+  const T=th(S),al=j.alliance?membres(S,j.alliance).filter(x=>x.id!==j.id):[];
+  return h('details',{class:'bloc',open:ouverte},
+    h('summary',{style:'cursor:pointer'},h('b',{},j.nom),' · '+(j.district||'?')+' · ',h('span',{class:'coeurs'},j.vivant?coeurs(j):'✝'),' ',h('span',{class:'etoiles'},etoilesTxt(j))),
+    h('div',{style:'margin-top:8px;display:flex;flex-direction:column;gap:8px'},
+      ficheStats(S,j),
+      h('div',{class:'petit'},'PV '+j.pv+'/'+j.pvMax+' · Popularité '+j.pop+(j.note?' · Note des juges '+j.note+'/12':'')+' · Éliminations '+j.kills),
+      h('div',{class:'petit'},'Sac : '+(j.objets.length?j.objets.map(o=>objetNom(S,o)).join(', '):'vide')),
+      al.length?h('div',{class:'petit'},'Alliance : '+al.map(x=>x.nom).join(', ')):null,
+      j.journal.length?h('div',{class:'petit'},'Évolution : '+j.journal.slice(-6).map(e=>e.txt).join(' · ')):null));
+}
+function filEl(S,n){return S.fil.length?h('div',{class:'fil'},S.fil.slice(0,n||6).map(f=>h('div',{},f.txt))):h('div',{class:'petit'},'Rien pour l’instant.');}
+function chronoTxt(S){if(!['defile','entrainement','interview','choix'].includes(S.phase)||!S.fin)return'';const r=Math.max(0,Math.ceil((S.fin-Date.now())/1000));return Math.floor(r/60)+':'+String(r%60).padStart(2,'0');}
+const PHASES={lobby:'Salle d’attente',moisson:'La Moisson',defile:'Le Défilé',entrainement:'Entraînement',notes:'Notes des Juges',interview:'Interviews',interviews:'Interviews',intro:'Entrée dans l’arène',choix:'Manche',resolution:'Résolution',fin:'Fin des Jeux'};
+const phaseTxt=S=>PHASES[S.phase]+(['choix','resolution'].includes(S.phase)?' '+S.manche:'');
+const ACTION_TXT={fouiller:'🎒 Fouiller',cacher:'🥷 Se cacher',attaquer:'⚔️ Attaquer',repos:'🏕️ Se reposer'};
+
 /* ---------- Accueil ---------- */
 function accueil(){
   let code=SALLE;
-  const champ=h('input',{placeholder:'Code de la salle (ex. VOZA)',value:code,maxlength:8,oninput:e=>code=e.target.value});
-  const aller=role=>{const c=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!c){champ.focus();return;}location.search='?salle='+c+'&role='+role;};
+  const champ=h('input',{placeholder:'Code de la salle (ex. VOZA74)',value:code,maxlength:8,oninput:e=>code=e.target.value});
+  const aller=(role,extra)=>{const c=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!c){champ.focus();return;}location.search='?salle='+c+'&role='+role+(extra||'')+(LOCAL?'&local=1':'');};
   app.replaceChildren(h('div',{class:'page'},
-    h('h1',{},'Les Jeux du Massif'),
-    h('p',{class:'petit'},'Une station fermée, un seul retour en vallée. Choisis un code de salle, puis ton rôle.'),
+    h('h1',{},'Les Jeux'),
+    h('p',{class:'petit'},'Jeu de survie entre copains, en direct. Choisis un code de salle (le même pour tout le monde), puis ton rôle.'),
     champ,
     h('button',{class:'primaire',onclick:()=>aller('arene')},'Ouvrir l’arène (écran à streamer)'),
-    h('button',{onclick:()=>aller('joueur')},'Rejoindre comme joueur'),
+    h('button',{onclick:()=>aller('joueur')},'Rejoindre comme tribut'),
     h('button',{onclick:()=>aller('mj')},'Pupitre du maître du jeu'),
-    h('button',{onclick:()=>aller('bot')},'Faux joueurs (pour tester)')));
+    h('button',{onclick:()=>aller('bot','&n=6')},'Faux joueurs (pour tester)'),
+    h('details',{class:'bloc'},h('summary',{},'Comment on joue ?'),
+      h('p',{class:'petit'},'1. Moisson : chaque tribut reçoit une station/un district et une fiche (force, agilité, endurance, discrétion, charisme).'),
+      h('p',{class:'petit'},'2. Défilé : applaudissez les tributs, ça leur donne de la popularité (donc des sponsors).'),
+      h('p',{class:'petit'},'3. Entraînement : +1 dans une caractéristique, puis note des Juges. Interview : choisissez votre ton.'),
+      h('p',{class:'petit'},'4. Arène : à chaque manche, en secret, une zone voisine et une action. Les alliances se proposent et s’acceptent ou se refusent. Les éliminés deviennent sponsors.'),
+      h('p',{class:'petit'},'5. Les zones ferment une à une à partir de la manche 5. Dernier debout = vainqueur.'))));
 }
 
 /* ---------- Arène : c'est elle qui détient la partie ---------- */
 function arene(){
-  const cle='massif-etat-'+SALLE,r=alea(Date.now());
-  let S=null,T,enCours=false;
+  const cle='jeux-etat-'+SALLE,r=alea(Date.now());
+  let S=null,T,enCine=false,dernierPublic=0;
   try{S=JSON.parse(localStorage.getItem(cle));}catch(e){}
-  if(!S||S.salle!==SALLE)S=etatInitial(SALLE);
-  const publique=()=>({...S,joueurs:S.joueurs.map(j=>({...j,choix:null,pret:!!j.choix}))});
+  if(!S||S.salle!==SALLE||!S.fil)S=etatInitial(SALLE);
+  const publique=()=>({...S,joueurs:S.joueurs.map(j=>({...j,choix:null,pret:!!j.choix,entr:null,entrFait:!!j.entr,ton:null,tonFait:!!j.ton}))});
   const publier=()=>{S.v++;try{localStorage.setItem(cle,JSON.stringify(S));}catch(e){}T.envoyer({t:'etat',S:publique()});T.envoyer({t:'mj',S});rendre();};
+  const surCarte=c=>{S.carte=c;publier();};
+  const vivants=()=>S.joueurs.filter(j=>j.vivant);
 
-  const cartesIntro=()=>[
-    {ico:'🏔️',titre:'Les Jeux du Massif',texte:'Une station fermée. '+S.joueurs.length+' forfaits. Un seul retour en vallée.',son:sonVent,duree:5000},
-    {ico:'🎿',titre:'Les tributs',texte:liste(S.joueurs.map(j=>j.nom))+'.',duree:5000},
-    {ico:'🤫',titre:'En secret',texte:'À chaque manche : une zone, une action. Fouiller, se cacher, attaquer… ou s’encorder.',duree:5500},
-    {ico:'📻',titre:'Écoutez le bulletin',texte:'Avalanches, tempêtes, largages, zones qui ferment. La montagne joue aussi.',duree:5000},
-    {ico:'💥',titre:'Que le dernier debout redescende',son:sonCanon,duree:4000}
-  ];
-  const annoncerManche=()=>jouer([{ico:'📻',titre:'Manche '+S.manche,texte:texteBulletin(S.bulletin)+(S.fermeture?' Fermeture en fin de manche : '+zoneNom(S.fermeture)+'.':''),son:()=>bip(520,.4),duree:5000}]);
-  const nouvelleManche=()=>{debutManche(S,r,DUREE_CHOIX,Date.now());publier();annoncerManche();};
-  const jouerResolution=()=>{
-    enCours=true;
-    jouer(S.scenes.map(s=>({ico:s.ico,titre:s.titre,texte:s.txt,classe:s.type==='mort'?'mort':'',son:s.type==='mort'?sonCanon:()=>bip(440),duree:s.type==='mort'?4800:4200})),()=>{
-      enCours=false;
-      if(S.fini){S.phase='fin';publier();const g=S.joueurs.find(j=>j.id===S.vainqueur);
-        jouer([{ico:g?'🏆':'🏔️',titre:g?g.nom:'Personne',texte:g?'redescend seul en vallée. Vainqueur des Jeux du Massif.':'La montagne a gagné. Aucun survivant.',classe:'victoire',son:sonVent,duree:9000}]);}
-      else nouvelleManche();
-    });
+  const lancer=theme=>{
+    if(S.phase!=='lobby'||S.joueurs.length<2)return;
+    if(THEMES[theme])S.theme=theme;
+    appliquerTheme(S);
+    const cartes=moisson(S,r);cartes[0].son=sonVent;
+    publier();enCine=true;jouer(cartes,()=>{enCine=false;debutDefile();},surCarte);
   };
-  const lancer=()=>{if(S.phase!=='lobby'||S.joueurs.length<2)return;S.phase='intro';publier();jouer(cartesIntro(),nouvelleManche);};
-  const resoudreMaintenant=()=>{if(S.phase!=='choix'||enCours)return;resoudre(S,r);S.phase='resolution';publier();jouerResolution();};
-  const rejouer=()=>{const anciens=S.joueurs;S=etatInitial(SALLE);anciens.forEach(j=>ajouterJoueur(S,j.id,j.nom));cine.hidden=true;publier();};
-  const tousPrets=()=>S.joueurs.filter(j=>j.vivant).every(j=>j.choix);
+  const debutDefile=()=>{S.phase='defile';S.defileIdx=0;S.applaudi={};S.fin=Date.now()+DUREES.defile;bip(660);publier();};
+  const debutEntrainement=()=>{S.phase='entrainement';S.fin=Date.now()+DUREES.entrainement;annoncer(S,'🏋️ Les tributs s’entraînent sous l’œil des Juges.');publier();};
+  const finEntrainement=()=>{const c=appliquerEntrainement(S,r);S.phase='notes';publier();enCine=true;jouer(c,()=>{enCine=false;debutInterview();},surCarte);};
+  const debutInterview=()=>{S.phase='interview';S.fin=Date.now()+DUREES.interview;publier();};
+  const cartesIntro=()=>{const Th=th(S);return[
+    {ico:'⏳',titre:Th.titre,texte:Th.accroche,son:sonVent,duree:4500},
+    {ico:'🗺️',titre:'L’arène',texte:'Chaque manche : une zone voisine et une action, en secret. Fouiller, se cacher, attaquer ou se reposer.',duree:5500},
+    {ico:'🤝',titre:'Alliances',texte:'Proposez-les sur votre téléphone. L’autre accepte ou refuse. Un allié vous protège… jusqu’à ce qu’il vous trahisse.',duree:5500},
+    {ico:'🪂',titre:'Sponsors',texte:'Les éliminés deviennent sponsors et envoient des colis. Le public récompense les plus populaires.',duree:5000},
+    {ico:'💥',titre:'Que les Jeux commencent',son:sonCanon,duree:3500}];};
+  const finInterview=()=>{const c=appliquerInterviews(S,r).concat(cartesIntro());S.phase='interviews';publier();enCine=true;jouer(c,()=>{enCine=false;nouvelleManche();},surCarte);};
+  const annoncerManche=()=>{enCine=true;jouer([{ico:'📻',titre:'Manche '+S.manche,texte:texteBulletin(S,S.bulletin)+(S.fermeture?' Fermeture en fin de manche : '+zoneNom(S,S.fermeture)+'.':''),son:()=>bip(520,.4),duree:5500}],()=>{enCine=false;},surCarte);};
+  const nouvelleManche=()=>{debutManche(S,r,DUREES.choix,Date.now());publier();annoncerManche();};
+  const jouerResolution=()=>{
+    enCine=true;
+    const cartes=S.scenes.map(s=>({ico:s.ico,titre:s.titre,texte:s.txt,classe:s.type==='mort'?'mort':'',son:s.type==='mort'?sonCanon:s.type==='hommage'?sonVent:()=>bip(440),duree:s.type==='mort'?5000:s.type==='hommage'?5000:4300}));
+    jouer(cartes,()=>{
+      enCine=false;
+      if(S.fini){S.phase='fin';publier();const g=S.joueurs.find(j=>j.id===S.vainqueur),cl=classement(S),Th=th(S),tueur=S.joueurs.slice().sort((a,b)=>b.kills-a.kills)[0],star=S.joueurs.slice().sort((a,b)=>b.pop-a.pop)[0];
+        enCine=true;jouer([{ico:g?'🏆':'🌌',titre:g?g.nom:'Personne',texte:g?g.district+' — '+Th.victoire:Th.aucun,classe:'victoire',son:fanfare,duree:9000},
+          {ico:'📜',titre:'Classement',texte:cl.slice(0,5).map((j,i)=>(i+1)+'. '+j.nom).join('   '),duree:7000},
+          {ico:'☠️',titre:'Le plus redoutable',texte:tueur&&tueur.kills?tueur.nom+' : '+tueur.kills+' élimination'+(tueur.kills>1?'s':'')+'.':'Personne n’a tué personne. Incroyable.',duree:5000},
+          {ico:'★',titre:'Chouchou du public',texte:star.nom+' (popularité '+star.pop+').',duree:5000}],()=>{enCine=false;},surCarte);}
+      else nouvelleManche();
+    },surCarte);
+  };
+  const resoudreMaintenant=()=>{if(S.phase!=='choix'||enCine)return;resoudre(S,r);S.phase='resolution';publier();jouerResolution();};
+  const rejouer=()=>{const anciens=S.joueurs,theme=S.theme;S=etatInitial(SALLE);S.theme=theme;anciens.forEach(j=>ajouterJoueur(S,j.id,j.nom));cine.hidden=true;enCine=false;publier();};
+  const tousFaits=k=>vivants().every(j=>j[k]);
 
   T=transport(SALLE,m=>{
     if(!m||typeof m!=='object')return;
-    if(m.t==='salut'){if(m.role==='mj')S.mj=true;publier();}
-    else if(m.t==='rejoindre'){if(ajouterJoueur(S,m.id,m.nom)){bip(700);publier();}else T.envoyer({t:'refus',id:m.id});}
-    else if(m.t==='choix'&&S.phase==='choix'){const j=S.joueurs.find(j=>j.id===m.id);if(j&&j.vivant&&m.choix){j.choix={zone:m.choix.zone,action:m.choix.action,cible:m.choix.cible||null};publier();if(!S.mj&&tousPrets())setTimeout(()=>{if(tousPrets())resoudreMaintenant();},1500);}}
-    else if(m.t==='cmd'){
-      if(m.cmd==='lancer')lancer();
-      else if(m.cmd==='resoudre')resoudreMaintenant();
-      else if(m.cmd==='rejouer')rejouer();
-      else if(m.cmd==='bulletin'&&S.phase==='choix'){S.bulletin={type:m.type,zone:m.zone||'front',p:1,mj:true};S.annonce='Bulletin modifié par le maître du jeu.';bip(520,.4);publier();}
-      else if(m.cmd==='pv'){const j=S.joueurs.find(j=>j.id===m.id);if(j&&j.vivant){j.pv=Math.max(1,Math.min(PV_MAX,j.pv+(m.d>0?1:-1)));S.annonce=m.d>0?'Les sponsors soignent '+j.nom+' (+1 PV).':'Coup du sort : '+j.nom+' perd 1 PV.';publier();}}
+    const repondreInfo=(id,txt)=>T.envoyer({t:'info',id,txt});
+    switch(m.t){
+      case'salut':if(m.role==='mj'&&!S.mj){S.mj=true;}publier();break;
+      case'rejoindre':if(ajouterJoueur(S,m.id,m.nom)){bip(700);publier();}else repondreInfo(m.id,'La partie a commencé ou la salle est pleine.');break;
+      case'applaudir':if(applaudir(S,m.id,m.cible)){bip(880,.08);publier();}break;
+      case'entrainer':if(entrainer(S,m.id,m.stat,m.style))publier();break;
+      case'ton':if(choisirTon(S,m.id,m.ton))publier();break;
+      case'prop':{const err=proposer(S,m.id,m.a);if(err)repondreInfo(m.id,'Proposition impossible : '+err+'.');else{bip(600);publier();}break;}
+      case'rep':if(repondre(S,m.prop,m.id,!!m.ok)){bip(m.ok?760:300);publier();}break;
+      case'rompre':if(rompre(S,m.id))publier();break;
+      case'don':if(donner(S,m.id,m.cible,m.role))publier();break;
+      case'choix':if(choisir(S,m.id,m.choix))publier();break;
+      case'colis':if(envoyerColis(S,m.id,m.cible,m.type)){bip(990,.1);publier();}else repondreInfo(m.id,'Colis impossible pour l’instant.');break;
+      case'cmd':
+        if(m.cmd==='lancer')lancer(m.theme);
+        else if(m.cmd==='theme'&&S.phase==='lobby'&&THEMES[m.theme]){S.theme=m.theme;appliquerTheme(S);publier();}
+        else if(m.cmd==='suivant'){if(['defile','entrainement','interview','choix'].includes(S.phase)){S.fin=0;}else if(enCine&&!cine.hidden)cine.click();}
+        else if(m.cmd==='pause'&&S.fin){S.fin+=30000;annoncer(S,'⏸️ Le maître du jeu accorde 30 secondes de plus.');publier();}
+        else if(m.cmd==='resoudre')resoudreMaintenant();
+        else if(m.cmd==='rejouer')rejouer();
+        else if(m.cmd==='bulletin'&&S.phase==='choix'){
+          const b={type:m.type,p:1,mj:true};
+          if(m.type==='cata'){b.zones=th(S).zones.filter(z=>z.tags.includes('cata')&&!S.fermees.includes(z.id)).map(z=>z.id);if(!b.zones.length)break;}
+          if(m.type==='betes'||m.type==='largage')b.zone=m.zone&&!S.fermees.includes(m.zone)?m.zone:'centre';
+          S.bulletin=b;annoncer(S,'📻 Le maître du jeu modifie le bulletin : '+texteBulletin(S,b));bip(520,.4);publier();
+        }
+        else if(m.cmd==='pv'){const j=S.joueurs.find(j=>j.id===m.cible);if(j&&j.vivant&&S.phase==='choix'){j.pv=Math.max(1,Math.min(j.pvMax,j.pv+(m.d>0?1:-1)));annoncer(S,m.d>0?'✨ Les sponsors soignent '+j.nom+' (+1 PV).':'⚡ Coup du sort : '+j.nom+' perd 1 PV.');publier();}}
+        else if(m.cmd==='colis'){if(envoyerColis(S,'mj',m.cible,m.type))publier();}
+        break;
     }
   });
 
   const chrono=h('div',{class:'chrono'});
   setInterval(()=>{
-    if(S.phase!=='choix'){chrono.textContent='';return;}
-    const reste=Math.max(0,Math.ceil((S.finChoix-Date.now())/1000));
-    chrono.textContent=S.mj?'MJ':Math.floor(reste/60)+':'+String(reste%60).padStart(2,'0');
-    if(!S.mj&&reste<=0)resoudreMaintenant();
-  },500);
+    chrono.textContent=chronoTxt(S);
+    const fini=S.fin&&Date.now()>=S.fin;
+    if(S.phase==='defile'&&fini){S.defileIdx++;if(S.defileIdx>=S.joueurs.length)debutEntrainement();else{S.fin=Date.now()+DUREES.defile;bip(660);publier();}}
+    else if(S.phase==='entrainement'&&(fini||tousFaits('entr')))finEntrainement();
+    else if(S.phase==='interview'&&(fini||tousFaits('ton')))finInterview();
+    else if(S.phase==='choix'&&!enCine){
+      if(fini)resoudreMaintenant();
+      else if(tousFaits('choix')&&S.fin-Date.now()>3000){S.fin=Date.now()+2500;publier();}
+    }
+  },400);
 
+  function panneauTributs(){
+    const pret=j=>S.phase==='choix'?!!j.choix:S.phase==='entrainement'?!!j.entr:S.phase==='interview'?!!j.ton:null;
+    const liste=S.joueurs.slice().sort((a,b)=>(b.vivant-a.vivant)||(b.pop-a.pop));
+    return h('aside',{class:'colonne'},
+      h('div',{class:'bloc colonne',style:'gap:6px'},h('h3',{},'Tributs ('+S.joueurs.filter(j=>j.vivant).length+'/'+S.joueurs.length+')'),
+        liste.length?liste.map(j=>ligneTribut(S,j,{pret:pret(j)})):h('div',{class:'petit'},'Personne pour l’instant.')),
+      S.phase!=='lobby'&&h('div',{class:'bloc'},h('h3',{style:'margin-bottom:6px'},'En direct'),filEl(S,7)));
+  }
+  function centre(){
+    const Th=th(S);
+    if(S.phase==='lobby')return h('div',{class:'colonne'},
+      h('div',{class:'bloc'},h('h3',{},'Choisir l’univers'),h('div',{class:'grille',style:'margin-top:10px'},
+        Object.values(THEMES).map(t=>h('button',{class:S.theme===t.id?'sel':'',onclick:()=>{S.theme=t.id;appliquerTheme(S);publier();}},h('b',{},t.titre),h('br'),h('span',{style:'font-size:.85em'},t.accroche))))),
+      h('div',{class:'carte-wrap'},carteArene(S)),
+      h('div',{class:'bloc petit'},'Tributs : ',h('span',{style:'color:var(--glace);word-break:break-all'},lien('joueur')),h('br'),'Maître du jeu : ',h('span',{style:'color:var(--glace);word-break:break-all'},lien('mj')),h('br'),'Faux joueurs (test) : ',h('span',{style:'color:var(--glace);word-break:break-all'},lien('bot')+'&n=6')),
+      h('div',{class:'ligne'},h('button',{class:'primaire',disabled:S.joueurs.length<2,onclick:()=>lancer(S.theme)},'Lancer la Moisson ('+S.joueurs.length+' tributs)'),h('button',{onclick:()=>navigator.clipboard&&navigator.clipboard.writeText(lien('joueur'))},'Copier le lien tributs')));
+    if(S.phase==='defile'){
+      const j=S.joueurs[S.defileIdx]||S.joueurs[0],n=(S.applaudi&&S.applaudi[j.id]||[]).length;
+      return h('div',{class:'bloc vedette colonne',style:'justify-content:center'},
+        h('div',{class:'petit'},'Le Défilé · '+(S.defileIdx+1)+'/'+S.joueurs.length),
+        h('div',{class:'jeton',style:'width:90px;height:90px;font-size:2rem;margin:0 auto;background:'+j.couleur},initiales(j)),
+        h('div',{class:'grand'},j.nom),h('div',{style:'font-size:1.3rem'},Th.district+' : '+j.district),
+        h('div',{style:'font-size:1.2rem;color:#cfe0ee'},'Apparaît vêtu de '+j.costume+'.'),
+        h('div',{style:'font-size:2.4rem'},'👏 '+n),h('div',{class:'etoiles',style:'font-size:1.6rem'},etoilesTxt(j)),
+        h('div',{class:'petit'},'Applaudissez sur votre téléphone : chaque applaudissement = +1 popularité.'));
+    }
+    if(['entrainement','interview'].includes(S.phase)){
+      const k=S.phase==='entrainement'?'entrFait':'tonFait';
+      return h('div',{class:'colonne'},
+        h('div',{class:'bloc vedette'},h('div',{class:'grand',style:'font-size:2.2rem'},S.phase==='entrainement'?'🏋️ Centre d’entraînement':'🎤 Plateau de '+Th.presentateur),
+          h('p',{style:'font-size:1.15rem'},S.phase==='entrainement'?'Sur votre téléphone : choisissez une caractéristique à entraîner, puis impressionnez les Juges… ou cachez votre jeu.':'Sur votre téléphone : choisissez le ton de votre interview. Il joue sur votre popularité.'),
+          h('p',{class:'petit'},'C’est aussi le moment de proposer des alliances.')),
+        h('div',{class:'grille3'},S.joueurs.map(j=>h('div',{class:'bloc',style:'text-align:center'},h('div',{class:'jeton',style:'background:'+j.couleur},initiales(j)),h('div',{},j.nom),h('div',{class:'petit'},S.joueurs.find(x=>x.id===j.id)&&publique().joueurs.find(x=>x.id===j.id)[k]?'✔ prêt':'… réfléchit')))));
+    }
+    if(S.phase==='fin'){
+      const cl=classement(S);
+      return h('div',{class:'colonne'},h('div',{class:'bloc'},h('h3',{},'Classement final'),
+        h('table',{},h('tr',{},['#','Tribut',Th.district,'Éliminations','Popularité','Mort à la manche'].map(t=>h('th',{},t))),
+          cl.map((j,i)=>h('tr',{},h('td',{},i===0&&j.vivant?'🏆':i+1),h('td',{},j.nom),h('td',{},j.district),h('td',{},j.kills),h('td',{},j.pop),h('td',{},j.vivant?'—':j.mortManche))))),
+        h('div',{class:'carte-wrap'},carteArene(S)),
+        h('button',{onclick:rejouer},'Nouvelle partie (mêmes tributs)'));
+    }
+    return h('div',{class:'colonne'},
+      S.phase==='choix'&&h('div',{class:'bulletin',style:'font-size:1.15rem'},'📻 '+texteBulletin(S,S.bulletin)),
+      S.phase==='choix'&&S.fermeture&&h('div',{class:'alerte'},'⛔ Fermeture en fin de manche : '+zoneNom(S,S.fermeture)+' (−1 PV pour qui y reste).'),
+      h('div',{class:'carte-wrap'},carteArene(S)),
+      h('div',{class:'ligne petit'},'Positions connues à la fin de la manche précédente. 🏠 abri · 🌲 cachette · ⚠️ zone à risque. Contour coloré = alliance.'),
+      S.phase==='choix'&&h('div',{class:'ligne'},h('button',{onclick:resoudreMaintenant},'Résoudre maintenant'),h('button',{onclick:()=>{S.fin+=30000;publier();}},'+30 s')));
+  }
   function rendre(){
-    const phases={lobby:'En attente des tributs',intro:'Ouverture',choix:'Manche '+S.manche+' : faites vos choix',resolution:'Manche '+S.manche+' : résolution',fin:'Partie terminée'};
+    appliquerTheme(S);
     app.replaceChildren(h('div',{class:'arene'},
-      h('header',{},h('h1',{},'Les Jeux du Massif'),h('div',{},h('div',{},phases[S.phase]),h('div',{class:'petit'},'Salle '+SALLE)),chrono),
-      h('div',{},
-        S.phase==='choix'&&h('div',{class:'bulletin',style:'margin-bottom:12px;font-size:1.15rem'},'📻 '+texteBulletin(S.bulletin)),
-        S.phase==='choix'&&S.fermeture&&h('div',{class:'alerte',style:'margin-bottom:12px'},'⛔ Fermeture en fin de manche : '+zoneNom(S.fermeture)+' (−1 PV pour ceux qui y sont encore).'),
-        S.annonce&&h('div',{class:'bulletin',style:'margin-bottom:12px'},'⚡ '+S.annonce),
-        h('div',{class:'carte-massif'},ZONES.map(z=>h('div',{class:'zone'+(S.fermees.includes(z.id)?' fermee':'')+(S.fermeture===z.id?' bientot':'')+(S.phase==='choix'&&S.bulletin&&S.bulletin.type==='largage'&&S.bulletin.zone===z.id?' largage':'')},
-          h('h3',{},z.nom+(S.fermees.includes(z.id)?' (fermé)':'')),
-          h('div',{class:'jetons'},S.joueurs.filter(j=>j.vivant&&j.zone===z.id).map(j=>h('div',{class:'jeton',style:'background:'+j.couleur,title:j.nom},j.nom.slice(0,2).toUpperCase()))))))),
-      h('aside',{class:'bloc liste'},
-        h('h3',{},'Tributs ('+S.joueurs.filter(j=>j.vivant).length+'/'+S.joueurs.length+')'),
-        S.joueurs.length?S.joueurs.map(j=>h('div',{class:'ligne'+(j.vivant?'':' mort')},
-          h('div',{class:'jeton',style:'width:26px;height:26px;font-size:.7rem;background:'+j.couleur},j.nom.slice(0,2).toUpperCase()),
-          h('div',{class:'nom'},j.nom),h('div',{class:'coeurs'},j.vivant?coeurs(j):'✝'),
-          S.phase==='choix'&&j.vivant&&h('div',{class:'pastille'+(j.choix?' pret':''),title:j.choix?'A choisi':'Réfléchit'}))):h('div',{class:'petit'},'Personne pour l’instant.'),
-        S.phase==='lobby'&&h('div',{class:'petit',style:'margin-top:8px'},'Lien joueurs : ',h('br'),h('span',{style:'word-break:break-all;color:var(--glace)'},lien('joueur'))),
-        S.phase==='lobby'&&h('div',{class:'petit',style:'margin-top:8px'},'Faux joueurs (test) : ',h('br'),h('span',{style:'word-break:break-all;color:var(--glace)'},lien('bot')+'&n=6'))),
-      h('div',{class:'barre'},
-        S.phase==='lobby'&&h('button',{class:'primaire',disabled:S.joueurs.length<2,onclick:lancer},'Lancer la partie ('+S.joueurs.length+' joueurs)'),
-        S.phase==='choix'&&h('button',{onclick:resoudreMaintenant},'Résoudre maintenant'),
-        S.phase!=='lobby'&&h('button',{onclick:()=>{if(S.phase==='fin'||confirm('Abandonner la partie en cours ?'))rejouer();}},'Nouvelle partie'),
-        h('button',{onclick:()=>navigator.clipboard&&navigator.clipboard.writeText(lien('joueur'))},'Copier le lien joueurs'),
-        h('span',{class:'petit'},S.mj?'Maître du jeu connecté : c’est lui qui déclenche la résolution.':'Sans maître du jeu : résolution automatique.'))));
+      h('header',{},h('h1',{},th(S).titre),h('div',{},h('div',{},phaseTxt(S)),h('div',{class:'petit'},'Salle '+SALLE+(S.mj?' · MJ connecté':''))),chrono),
+      centre(),panneauTributs()));
+    chrono.textContent=chronoTxt(S);
   }
   rendre();publier();
-  // Reprise après rechargement de la page en pleine partie
-  if(S.phase==='intro')nouvelleManche();else if(S.phase==='resolution')jouerResolution();
+  // Reprise après rechargement en pleine partie
+  if(S.phase==='moisson')debutDefile();
+  else if(S.phase==='notes')debutInterview();
+  else if(S.phase==='interviews'||S.phase==='intro')nouvelleManche();
+  else if(S.phase==='resolution')jouerResolution();
+  else if(S.phase==='choix')annoncerManche();
 }
 
-/* ---------- Joueur ---------- */
+/* ---------- Tribut (téléphone) ---------- */
 function joueur(){
-  let id=memo.lire('massif-id');if(!id){id=Math.random().toString(36).slice(2,10);memo.ecrire('massif-id',id);}
-  let S=null,nom=memo.lire('massif-nom')||'',refuse=false,brouillon={manche:-1},envoye=false;
-  const T=transport(SALLE,m=>{if(!m)return;if(m.t==='etat'){S=m.S;rendre();}else if(m.t==='refus'&&m.id===id){refuse=true;rendre();}});
-  const journal=()=>S.scenes&&S.scenes.length&&S.manche>1||S.phase==='fin'?h('details',{class:'bloc'},h('summary',{},'Ce qui s’est passé à la dernière manche'),S.scenes.map(s=>h('p',{class:'petit'},s.ico+' '+s.txt))):null;
+  let id=memo.lire('jeux-id');if(!id){id=Math.random().toString(36).slice(2,10);memo.ecrire('jeux-id',id);}
+  let S=null,nom=memo.lire('jeux-nom')||'',refuse=false,br={cle:''},envoye='',colisCible='',colisType='soin',vueDefile=-1;
+  const T=transport(SALLE,m=>{
+    if(!m)return;
+    if(m.t==='etat'){const avant=S;S=m.S;
+      const moi=S.joueurs.find(j=>j.id===id);
+      if(moi&&avant&&S.props.some(p=>p.a===id&&!avant.props.some(q=>q.id===p.id))){try{navigator.vibrate&&navigator.vibrate(200);}catch(e){}}
+      if(!gardeFocus())rendre();}
+    else if(m.t==='info'&&m.id===id){if(/commencé|pleine/.test(m.txt))refuse=true;toast(m.txt);rendre();}
+  });
+  const env=m=>T.envoyer(Object.assign({id},m));
+
+  function panneauAlliances(moi){
+    if(!['entrainement','interview','choix'].includes(S.phase)||!moi.vivant)return null;
+    const recues=S.props.filter(p=>p.a===id),envoyees=S.props.filter(p=>p.de===id);
+    const al=moi.alliance?membres(S,moi.alliance).filter(x=>x.id!==id):[];
+    const autres=S.joueurs.filter(j=>j.vivant&&j.id!==id&&!allies(moi,j));
+    return h('div',{class:'colonne',style:'gap:8px'},
+      recues.map(p=>{const a=S.joueurs.find(j=>j.id===p.de);if(!a)return null;const agresseur=moi.ennemis.includes(a.id);
+        return h('div',{class:'demande'},h('b',{},'🤝 '+a.nom+' ('+a.district+') te propose une alliance.'),
+          h('div',{class:'petit'},STATS.map(s=>s[1]+a.stats[s[0]]).join(' ')+(a.note?' · juges '+a.note+'/12':'')+' · '+a.pv+' PV'+(a.alliance?' · déjà allié à '+membres(S,a.alliance).filter(x=>x.id!==a.id).map(x=>x.nom).join(', '):'')),
+          agresseur&&h('div',{class:'alerte',style:'margin-top:6px'},'⚠️ '+a.nom+' t’a déjà attaqué. Méfiance.'),
+          h('div',{class:'ligne',style:'margin-top:8px'},h('button',{class:'primaire',onclick:()=>env({t:'rep',prop:p.id,ok:true})},'Accepter'),h('button',{class:'danger',onclick:()=>env({t:'rep',prop:p.id,ok:false})},'Refuser')));}),
+      h('details',{class:'bloc',open:!!al.length},h('summary',{style:'cursor:pointer'},h('b',{},al.length?'🤝 Mon alliance : '+al.map(x=>x.nom).join(', '):'🤝 Alliances'),envoyees.length?' · '+envoyees.length+' demande(s) en attente':''),
+        h('div',{class:'colonne',style:'gap:6px;margin-top:8px'},
+          al.map(x=>h('div',{class:'tribut'},h('div',{class:'jeton',style:'background:'+x.couleur},initiales(x)),h('div',{class:'nom'},x.nom,h('small',{},zoneNom(S,x.zone)+' · '+x.pv+' PV')),
+            S.phase==='choix'&&moi.objets.length&&h('select',{'data-garde':'1',onchange:e=>{if(e.target.value){env({t:'don',cible:x.id,role:e.target.value});e.target.blur();}}},h('option',{value:''},'Donner…'),moi.objets.map(o=>h('option',{value:o},objetNom(S,o)))))),
+          al.length?h('button',{class:'danger mini',onclick:()=>{if(confirm('Quitter ton alliance ? Tout le monde le saura.'))env({t:'rompre'});}},'Quitter l’alliance'):null,
+          h('div',{class:'petit'},'Proposer une alliance ('+ALLIANCE_MAX+' max par alliance) :'),
+          autres.map(x=>{const raison=raisonRefusProposition(S,moi,x),attente=envoyees.some(p=>p.a===x.id);
+            return h('div',{class:'tribut'},h('div',{class:'jeton',style:'background:'+x.couleur},initiales(x)),h('div',{class:'nom'},x.nom,h('small',{},x.district+(moi.ennemis.includes(x.id)?' · ⚠️ t’a attaqué':''))),
+              h('button',{class:'mini',disabled:!!raison,title:raison||'',onclick:()=>env({t:'prop',a:x.id})},attente?'En attente…':raison?raison:'Proposer'));}))));
+  }
+
+  function ecranChoix(moi){
+    const cle='m'+S.manche;
+    if(br.cle!==cle){br={cle,zone:accessibles(S,moi).includes(moi.zone)?moi.zone:'centre',action:null,cible:null};envoye='';}
+    const acc=accessibles(S,moi),autres=S.joueurs.filter(j=>j.vivant&&j.id!==id);
+    const besoinCible=br.action==='attaquer',complet=br.zone&&br.action&&(!besoinCible||br.cible);
+    const maj=(k,v)=>{br[k]=v;envoye='';rendre();};
+    const cible=br.cible&&S.joueurs.find(j=>j.id===br.cible);
+    const finale=S.manche>=11;
+    const aide={fouiller:'Chance de trouver un objet ici : '+pct(chanceFouille(S,moi,br.zone)),cacher:'Chance de passer inaperçu ici : '+pct(chanceCache(S,moi,br.zone))+'. Protège des attaques et des bêtes.',attaquer:'Il faut que ta cible soit dans la même zone que toi en fin de déplacement.',repos:finale?'Impossible de se reposer pendant la finale.':'+1 PV si personne ne te touche ('+moi.pv+'/'+moi.pvMax+' PV).'};
+    return[
+      h('div',{class:'bulletin'},'📻 Manche '+S.manche+' : '+texteBulletin(S,S.bulletin)),
+      S.fermeture&&h('div',{class:'alerte'},'⛔ '+zoneNom(S,S.fermeture)+' ferme en fin de manche (−1 PV si tu y es).'),
+      panneauAlliances(moi),
+      h('div',{class:'bloc'},h('h3',{},'1. Où vas-tu ?'),h('div',{class:'petit'},'Tu es à '+zoneNom(S,moi.zone)+'. Touche une zone en surbrillance (sur place ou voisine).'),
+        carteArene(S,{moi:id,accessibles:acc,choisie:br.zone,onZone:z=>maj('zone',z)}),
+        h('div',{class:'ligne'},acc.map(z=>h('button',{class:'mini'+(br.zone===z?' sel':''),onclick:()=>maj('zone',z)},zoneNom(S,z)+(z===moi.zone?' (rester)':''))))),
+      h('div',{class:'bloc'},h('h3',{},'2. Que fais-tu ?'),h('div',{class:'grille',style:'margin-top:8px'},ACTIONS.map(a=>h('button',{class:br.action===a?'sel':'',disabled:a==='repos'&&finale,onclick:()=>maj('action',a)},ACTION_TXT[a]))),br.action&&h('p',{class:'petit'},aide[br.action])),
+      besoinCible&&h('div',{class:'bloc'},h('h3',{},'3. Qui attaques-tu ?'),h('div',{class:'colonne',style:'gap:6px;margin-top:8px'},autres.map(j=>{
+        const atteignable=acc.includes(j.zone),allie=allies(moi,j);
+        return h('button',{class:br.cible===j.id?'sel':'',style:'text-align:left',onclick:()=>{br.cible=j.id;if(atteignable)br.zone=j.zone;envoye='';rendre();}},
+          j.nom+' · '+zoneNom(S,j.zone)+' · '+j.pv+' PV · touche ~'+pct(chanceTouche(moi,j))+(allie?' · 🗡️ TRAHISON':'')+(atteignable?'':' · hors de portée'));})),
+        cible&&h('p',{class:'petit'},allies(moi,cible)?'Attaquer un allié = trahison : coup bonus, mais tu quittes l’alliance et perds 1 Charisme.':'On suppose qu’il reste à '+zoneNom(S,cible.zone)+'. S’il bouge ou se cache, tu frappes dans le vide.')),
+      h('button',{class:'primaire',disabled:!complet,onclick:()=>{env({t:'choix',choix:{zone:br.zone,action:br.action,cible:besoinCible?br.cible:null}});envoye=cle;rendre();}},envoye===cle?'✔ Choix envoyé (tu peux encore changer)':'Valider mon choix'),
+      fiche(S,moi,false)];
+  }
+
+  function ecranSponsor(moi){
+    const viv=S.joueurs.filter(j=>j.vivant);
+    if(!colisCible||!viv.some(j=>j.id===colisCible))colisCible=viv[0]?viv[0].id:'';
+    const ouvert=['choix','entrainement','interview'].includes(S.phase);
+    return h('div',{class:'bloc colonne',style:'gap:8px'},h('h3',{},'🪂 Tu es sponsor'),
+      h('div',{class:'petit'},'Éliminé à la manche '+moi.mortManche+'. Il te reste '+moi.colis+' colis à envoyer. Ils arrivent au début de la prochaine résolution.'),
+      moi.colis>0&&ouvert?[
+        h('select',{'data-garde':'1',onchange:e=>{colisCible=e.target.value;e.target.blur();}},viv.map(j=>h('option',{value:j.id,selected:j.id===colisCible},j.nom+' ('+j.pv+' PV)'))),
+        h('div',{class:'grille'},COLIS.map(c=>h('button',{class:colisType===c?'sel':'',onclick:()=>{colisType=c;rendre();}},{soin:'❤️ Soins (+2 PV)',arme:'⚔️ '+objetNom(S,'arme'),defense:'🛡️ '+objetNom(S,'defense'),protection:'☂️ Protection'}[c]))),
+        h('button',{class:'primaire',onclick:()=>env({t:'colis',cible:colisCible,type:colisType})},'Envoyer le colis')]:h('div',{class:'petit'},moi.colis>0?'Les colis s’envoient pendant les manches.':'Plus de colis. Profite du spectacle.'));
+  }
 
   function rendre(){
-    if(!S){app.replaceChildren(h('div',{class:'page'},h('h2',{},'Salle '+SALLE),h('p',{class:'petit'},'Connexion à l’arène… L’écran arène doit être ouvert.')));return;}
+    if(S)appliquerTheme(S);
+    const page=(...c)=>app.replaceChildren(h('div',{class:'page'},h('h2',{},S?th(S).titre:'Les Jeux'),...c));
+    if(!S)return page(h('p',{class:'petit'},'Salle '+SALLE+' : connexion à l’arène… L’écran arène doit être ouvert.'));
     const moi=S.joueurs.find(j=>j.id===id);
-    const page=(...c)=>app.replaceChildren(h('div',{class:'page'},h('h2',{},'Les Jeux du Massif'),...c));
     if(!moi){
-      if(S.phase!=='lobby'||refuse)return page(h('p',{},'La partie a déjà commencé (ou la salle est pleine). Tu peux regarder l’arène en attendant la prochaine.'));
+      if(S.phase!=='lobby'||refuse)return page(h('p',{},'La partie a déjà commencé (ou la salle est pleine). Regarde le stream en attendant la prochaine.'));
       return page(h('p',{class:'petit'},'Salle '+SALLE+' : choisis ton nom de tribut.'),
-        h('input',{placeholder:'Ton nom',maxlength:16,value:nom,oninput:e=>nom=e.target.value}),
-        h('button',{class:'primaire',onclick:()=>{if(nom.trim()){memo.ecrire('massif-nom',nom);T.envoyer({t:'rejoindre',id,nom});}}},'Entrer dans l’arène'));
+        h('input',{placeholder:'Ton nom',maxlength:16,value:nom,'data-garde':'1',oninput:e=>nom=e.target.value,onkeydown:e=>{if(e.key==='Enter')e.target.nextSibling&&e.target.blur();}}),
+        h('button',{class:'primaire',onclick:()=>{if(nom.trim()){memo.ecrire('jeux-nom',nom);env({t:'rejoindre',nom});}}},'Se porter volontaire'));
     }
-    const fiche=h('div',{class:'bloc'},h('strong',{},moi.nom),' ',h('span',{class:'coeurs'},moi.vivant?coeurs(moi):'✝'),h('div',{class:'petit'},'Position : '+zoneNom(moi.zone)+' · Sac : '+(moi.objets.length?moi.objets.map(o=>OBJETS[o].replace(/^une? /,'')).join(', '):'vide')));
-    if(S.phase==='lobby')return page(fiche,h('p',{},'Tu es inscrit. En attente du départ…'),h('p',{class:'petit'},'Tributs : '+liste(S.joueurs.map(j=>j.nom))));
-    if(S.phase==='fin'){const g=S.joueurs.find(j=>j.id===S.vainqueur);return page(fiche,h('h2',{},g?(g.id===id?'Tu as gagné !':g.nom+' a gagné.'):'Aucun survivant.'),journal());}
-    if(!moi.vivant)return page(fiche,h('p',{},'Tu es éliminé. Regarde l’arène : la suite se joue sans toi.'),journal());
-    if(S.phase!=='choix')return page(fiche,h('p',{style:'font-size:1.3rem'},'👀 Regarde l’arène.'));
-
-    if(brouillon.manche!==S.manche){brouillon={manche:S.manche,zone:S.fermees.includes(moi.zone)?'front':moi.zone,action:null,cible:null};envoye=false;}
-    const autres=S.joueurs.filter(j=>j.vivant&&j.id!==id);
-    const besoinCible=brouillon.action==='attaquer'||brouillon.action==='allier';
-    const complet=brouillon.zone&&brouillon.action&&(!besoinCible||brouillon.cible);
-    const choisir=(k,v)=>{brouillon[k]=v;envoye=false;rendre();};
-    const libelles={fouiller:'🎒 Fouiller',cacher:'🌲 Se cacher',attaquer:'⚔️ Attaquer',allier:'🤝 S’encorder'};
-    const aides={fouiller:'Chance de trouver un objet (plus élevée en altitude).',cacher:'Une chance sur deux d’échapper à une attaque (trois sur quatre en forêt).',attaquer:'−1 PV à ta cible si elle est dans ta zone (−2 avec un piolet). Double si elle te tendait la main.',allier:'Si l’autre te choisit aussi, dans la même zone : vous vous protégez et fouillez mieux. Sinon, tu es vulnérable.'};
-    page(fiche,
-      h('div',{class:'bulletin'},'📻 Manche '+S.manche+' : '+texteBulletin(S.bulletin)),
-      S.fermeture&&h('div',{class:'alerte'},'⛔ '+zoneNom(S.fermeture)+' ferme en fin de manche (−1 PV si tu y es).'),
-      S.annonce&&h('div',{class:'bulletin'},'⚡ '+S.annonce),
-      h('div',{class:'bloc'},h('h3',{},'1. Où vas-tu ?'),h('div',{class:'grille',style:'margin-top:8px'},ZONES.map(z=>h('button',{class:brouillon.zone===z.id?'sel':'',disabled:S.fermees.includes(z.id),onclick:()=>choisir('zone',z.id)},z.nom)))),
-      h('div',{class:'bloc'},h('h3',{},'2. Que fais-tu ?'),h('div',{class:'grille',style:'margin-top:8px'},ACTIONS.map(a=>h('button',{class:brouillon.action===a?'sel':'',onclick:()=>choisir('action',a)},libelles[a]))),brouillon.action&&h('p',{class:'petit'},aides[brouillon.action])),
-      besoinCible&&h('div',{class:'bloc'},h('h3',{},'3. Avec / contre qui ?'),h('div',{class:'grille',style:'margin-top:8px'},autres.map(j=>h('button',{class:brouillon.cible===j.id?'sel':'',onclick:()=>choisir('cible',j.id)},j.nom))),h('p',{class:'petit'},'Tu ne sais pas où il ira : il faut être dans la même zone.')),
-      h('button',{class:'primaire',disabled:!complet,onclick:()=>{T.envoyer({t:'choix',id,choix:{zone:brouillon.zone,action:brouillon.action,cible:besoinCible?brouillon.cible:null}});envoye=true;rendre();}},envoye?'✔ Choix envoyé (tu peux encore changer)':'Valider mon choix'),
-      journal());
+    const carteEnCours=S.carte&&h('div',{class:'bloc',style:'text-align:center'},h('div',{style:'font-size:2rem'},S.carte.ico),h('b',{},S.carte.titre),h('p',{class:'petit'},S.carte.texte));
+    if(S.phase==='lobby')return page(h('div',{class:'bloc'},'Tu es inscrit, ',h('b',{},moi.nom),'. Univers : '+th(S).titre+'.'),h('p',{},'En attente de la Moisson…'),h('p',{class:'petit'},'Tributs : '+liste(S.joueurs.map(j=>j.nom))));
+    if(S.phase==='fin'){const cl=classement(S),rang=cl.findIndex(j=>j.id===id)+1;return page(h('div',{class:'bloc',style:'text-align:center'},h('div',{style:'font-size:3rem'},rang===1&&moi.vivant?'🏆':'🎖️'),h('h2',{},rang===1&&moi.vivant?'Tu as gagné !':'Tu finis '+rang+(rang===1?'er':'e')),h('p',{class:'petit'},moi.kills+' élimination(s) · popularité '+moi.pop)),carteEnCours,fiche(S,moi,true));}
+    if(S.phase==='defile'){
+      const c=S.joueurs[S.defileIdx];if(!c)return page(carteEnCours);
+      const deja=(S.applaudi&&S.applaudi[c.id]||[]).includes(id);
+      return page(h('div',{class:'bloc',style:'text-align:center'},h('div',{class:'petit'},'Le Défilé'),h('h2',{},c.nom),h('div',{},c.district),h('p',{class:'petit'},'Vêtu de '+c.costume+'.'),
+        c.id===id?h('p',{},'C’est toi ! Souris au public.'):h('button',{class:'primaire',disabled:deja,style:'font-size:1.4rem;width:100%',onclick:()=>env({t:'applaudir',cible:c.id})},deja?'👏 Applaudi !':'👏 Applaudir')),fiche(S,moi,true));
+    }
+    if(!moi.vivant)return page(ecranSponsor(moi),carteEnCours,['choix','resolution'].includes(S.phase)&&h('div',{class:'bloc'},carteArene(S,{moi:id})),h('div',{class:'bloc'},h('h3',{},'En direct'),filEl(S,6)),fiche(S,moi,false));
+    if(S.phase==='entrainement'){
+      if(br.cle!=='entr')br={cle:'entr',stat:null,style:'impressionner'};
+      return page(fiche(S,moi,true),
+        moi.entrFait?h('div',{class:'bloc'},'✔ Entraînement terminé. En attente des autres…'):h('div',{class:'bloc colonne',style:'gap:8px'},h('h3',{},'🏋️ Que travailles-tu ? (+1)'),
+          h('div',{class:'grille'},STATS.map(([k,ico,n])=>h('button',{class:br.stat===k?'sel':'',onclick:()=>{br.stat=k;rendre();}},ico+' '+n+' ('+moi.stats[k]+')'))),
+          h('h3',{},'Devant les Juges'),
+          h('div',{class:'grille'},h('button',{class:br.style==='impressionner'?'sel':'',onclick:()=>{br.style='impressionner';rendre();}},'Impressionner'),h('button',{class:br.style==='cacher'?'sel':'',onclick:()=>{br.style='cacher';rendre();}},'Cacher son jeu')),
+          h('p',{class:'petit'},br.style==='cacher'?'Note faible garantie, mais +1 Discrétion : on te sous-estimera.':'Note selon ta meilleure caractéristique. Une bonne note rend populaire… et fait de toi une cible.'),
+          h('button',{class:'primaire',disabled:!br.stat,onclick:()=>env({t:'entrainer',stat:br.stat,style:br.style})},'Valider')),
+        panneauAlliances(moi));
+    }
+    if(S.phase==='interview'){
+      if(br.cle!=='ton')br={cle:'ton',ton:null};
+      return page(moi.tonFait?h('div',{class:'bloc'},'✔ Interview préparée. En attente des autres…'):h('div',{class:'bloc colonne',style:'gap:8px'},h('h3',{},'🎤 Ton de ton interview'),
+          Object.entries(TONS).map(([k,t])=>h('button',{class:br.ton===k?'sel':'',style:'text-align:left',onclick:()=>{br.ton=k;rendre();}},h('b',{},t.nom),h('br'),h('span',{style:'font-size:.85em'},t.effet))),
+          h('button',{class:'primaire',disabled:!br.ton,onclick:()=>env({t:'ton',ton:br.ton})},'Valider')),
+        panneauAlliances(moi),fiche(S,moi,false));
+    }
+    if(S.phase==='choix')return page(...ecranChoix(moi));
+    return page(h('p',{style:'font-size:1.2rem'},'👀 Regarde l’écran de l’arène.'),carteEnCours,fiche(S,moi,S.phase==='moisson'||S.phase==='notes'));
   }
-  rendre();T.envoyer({t:'salut',role:'joueur'});
-  setInterval(()=>{if(!S)T.envoyer({t:'salut',role:'joueur'});},2000);
+  rendre();env({t:'salut',role:'joueur'});
+  setInterval(()=>{if(!S)env({t:'salut',role:'joueur'});},2000);
 }
 
 /* ---------- Maître du jeu ---------- */
 function mj(){
-  let S=null,zoneLargage='front';
-  const T=transport(SALLE,m=>{if(m&&m.t==='mj'){S=m.S;rendre();}});
-  const cmd=(c,extra)=>T.envoyer({t:'cmd',cmd:c,...(extra||{})});
+  let S=null,zoneEv='centre',colisCible='',colisType='soin';
+  const T=transport(SALLE,m=>{if(m&&m.t==='mj'){S=m.S;if(!gardeFocus())rendre();}});
+  const cmd=(c,extra)=>T.envoyer(Object.assign({t:'cmd',cmd:c},extra||{}));
+  const chrono=h('span',{class:'chrono',style:'font-size:1.4rem'});
+  setInterval(()=>{if(S)chrono.textContent=chronoTxt(S);},500);
   function rendre(){
     if(!S){app.replaceChildren(h('div',{class:'page'},h('h2',{},'Pupitre MJ · salle '+SALLE),h('p',{class:'petit'},'Connexion à l’arène… L’écran arène doit être ouvert.')));return;}
-    const nomDe=i=>(S.joueurs.find(j=>j.id===i)||{nom:''}).nom;
-    app.replaceChildren(h('div',{class:'page',style:'max-width:900px'},
-      h('h2',{},'Pupitre MJ · salle '+SALLE),
-      h('div',{class:'bloc'},'Phase : '+S.phase+' · Manche '+S.manche,S.phase==='choix'&&h('div',{class:'bulletin',style:'margin-top:8px'},texteBulletin(S.bulletin)),S.fermeture&&h('div',{class:'alerte',style:'margin-top:8px'},'Fermeture en fin de manche : '+zoneNom(S.fermeture))),
-      h('div',{class:'barre'},
-        h('button',{class:'primaire',disabled:S.phase!=='lobby'||S.joueurs.length<2,onclick:()=>cmd('lancer')},'Lancer la partie'),
-        h('button',{class:'primaire',disabled:S.phase!=='choix',onclick:()=>cmd('resoudre')},'Résoudre la manche'),
-        h('button',{disabled:S.phase!=='fin',onclick:()=>cmd('rejouer')},'Nouvelle partie')),
-      h('div',{class:'bloc'},h('h3',{},'Imposer le bulletin de cette manche'),h('p',{class:'petit'},'Les joueurs le voient aussitôt et peuvent changer leur choix. Un bulletin imposé se réalise à coup sûr.'),
-        h('div',{class:'barre'},
-          ['calme','avalanche','tempete'].map(t=>h('button',{disabled:S.phase!=='choix',onclick:()=>cmd('bulletin',{type:t})},{calme:'☀️ Grand beau',avalanche:'🌨️ Avalanche',tempete:'🌬️ Tempête'}[t])),
-          h('select',{style:'width:auto',onchange:e=>zoneLargage=e.target.value},ZONES.filter(z=>!S.fermees.includes(z.id)).map(z=>h('option',{value:z.id,selected:z.id===zoneLargage},z.nom))),
-          h('button',{disabled:S.phase!=='choix',onclick:()=>cmd('bulletin',{type:'largage',zone:zoneLargage})},'🚁 Largage'))),
-      h('div',{class:'bloc'},h('h3',{},'Tributs et choix secrets'),
-        h('table',{},h('tr',{},['Tribut','PV','Zone','Sac','Choix de la manche',''].map(t=>h('th',{},t))),
-          S.joueurs.map(j=>h('tr',{style:j.vivant?'':'opacity:.4'},
-            h('td',{},j.nom),h('td',{},j.vivant?j.pv:'✝'),h('td',{},zoneNom(j.zone)),h('td',{},j.objets.join(', ')||'—'),
-            h('td',{},S.phase==='choix'?(j.choix?zoneNom(j.choix.zone)+' · '+j.choix.action+(j.choix.cible?' → '+nomDe(j.choix.cible):''):(j.vivant?'…':'')):''),
-            h('td',{},j.vivant&&h('span',{},h('button',{onclick:()=>cmd('pv',{id:j.id,d:-1})},'−1'),' ',h('button',{onclick:()=>cmd('pv',{id:j.id,d:1})},'+1')))))),
-        h('p',{class:'petit'},'−1 / +1 : coup du sort ou faveur des sponsors, annoncé à tous. Le MJ ne peut pas achever un tribut (minimum 1 PV).'))));
+    appliquerTheme(S);
+    const Th=th(S),nomDe=i=>(S.joueurs.find(j=>j.id===i)||{nom:'?'}).nom,viv=S.joueurs.filter(j=>j.vivant);
+    if(!colisCible||!viv.some(j=>j.id===colisCible))colisCible=viv[0]?viv[0].id:'';
+    const ouv=Th.zones.filter(z=>!S.fermees.includes(z.id));
+    app.replaceChildren(h('div',{class:'page',style:'max-width:1150px'},
+      h('div',{class:'ligne'},h('h2',{},'Pupitre MJ · '+Th.titre),h('span',{class:'petit'},'Salle '+SALLE+' · '+phaseTxt(S)),chrono),
+      h('div',{class:'ligne'},
+        S.phase==='lobby'&&Object.values(THEMES).map(t=>h('button',{class:S.theme===t.id?'sel':'',onclick:()=>cmd('theme',{theme:t.id})},t.titre)),
+        S.phase==='lobby'&&h('button',{class:'primaire',disabled:S.joueurs.length<2,onclick:()=>cmd('lancer',{theme:S.theme})},'Lancer la Moisson'),
+        S.phase!=='lobby'&&S.phase!=='fin'&&h('button',{class:'primaire',onclick:()=>cmd('suivant')},'⏭ Passer / suite'),
+        ['defile','entrainement','interview','choix'].includes(S.phase)&&h('button',{onclick:()=>cmd('pause')},'+30 s'),
+        S.phase==='choix'&&h('button',{onclick:()=>cmd('resoudre')},'Résoudre la manche'),
+        h('button',{class:'danger',onclick:()=>{if(confirm('Recommencer une partie avec les mêmes tributs ?'))cmd('rejouer');}},'Nouvelle partie')),
+      S.phase==='choix'&&h('div',{class:'bulletin'},texteBulletin(S,S.bulletin)+(S.fermeture?' · Fermeture : '+zoneNom(S,S.fermeture):'')),
+      h('div',{style:'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px'},
+        h('div',{class:'bloc'},h('h3',{},'Carte (flèches = déplacements choisis)'),carteArene(S,{fleches:true})),
+        h('div',{class:'colonne'},
+          S.phase==='choix'&&h('div',{class:'bloc colonne',style:'gap:8px'},h('h3',{},'Imposer l’événement de la manche'),h('div',{class:'petit'},'Annoncé à tous aussitôt, et il se réalise à coup sûr.'),
+            h('div',{class:'ligne'},
+              h('button',{class:'mini',onclick:()=>cmd('bulletin',{type:'calme'})},'☀️ Calme'),
+              h('button',{class:'mini',onclick:()=>cmd('bulletin',{type:'cata'})},Th.ev.cata.ico+' '+Th.ev.cata.nom),
+              h('button',{class:'mini',onclick:()=>cmd('bulletin',{type:'global'})},Th.ev.global.ico+' '+Th.ev.global.nom)),
+            h('div',{class:'ligne'},h('select',{'data-garde':'1',onchange:e=>{zoneEv=e.target.value;e.target.blur();}},ouv.map(z=>h('option',{value:z.id,selected:z.id===zoneEv},z.nom))),
+              h('button',{class:'mini',onclick:()=>cmd('bulletin',{type:'betes',zone:zoneEv})},Th.ev.betes.ico+' '+Th.ev.betes.nom),
+              h('button',{class:'mini',onclick:()=>cmd('bulletin',{type:'largage',zone:zoneEv})},Th.ev.largage.ico+' Largage'))),
+          viv.length>0&&S.phase!=='lobby'&&h('div',{class:'bloc colonne',style:'gap:8px'},h('h3',{},'🪂 Colis du MJ ('+S.budgetMj+' restants)'),
+            h('div',{class:'ligne'},h('select',{'data-garde':'1',onchange:e=>{colisCible=e.target.value;e.target.blur();}},viv.map(j=>h('option',{value:j.id,selected:j.id===colisCible},j.nom))),
+              h('select',{'data-garde':'1',onchange:e=>{colisType=e.target.value;e.target.blur();}},COLIS.map(c=>h('option',{value:c,selected:c===colisType},{soin:'Soins +2',arme:objetNom(S,'arme'),defense:objetNom(S,'defense'),protection:'Protection'}[c]))),
+              h('button',{class:'mini',disabled:S.budgetMj<=0,onclick:()=>cmd('colis',{cible:colisCible,type:colisType})},'Envoyer'))),
+          h('div',{class:'bloc'},h('h3',{},'En direct'),filEl(S,10)),
+          S.props.length?h('div',{class:'bloc'},h('h3',{},'Propositions en attente'),S.props.map(p=>h('div',{class:'petit'},nomDe(p.de)+' → '+nomDe(p.a)))):null)),
+      h('div',{class:'bloc',style:'overflow-x:auto'},h('h3',{},'Tributs, fiches et choix secrets'),
+        h('table',{},h('tr',{},['Tribut',Th.district,'PV','💪','🤸','❤️','🥷','✨','Pop.','Sac','Alliance','Choix',''].map(t=>h('th',{},t))),
+          S.joueurs.map(j=>{const al=j.alliance?membres(S,j.alliance).filter(x=>x.id!==j.id).map(x=>x.nom).join(', '):'';
+            const ch=S.phase==='choix'?(j.choix?zoneNom(S,j.choix.zone)+' · '+j.choix.action+(j.choix.cible?' → '+nomDe(j.choix.cible):''):(j.vivant?'…':'')):S.phase==='entrainement'?(j.entr?j.entr.stat+' / '+j.entr.style:'…'):S.phase==='interview'?(j.ton||'…'):'';
+            return h('tr',{style:j.vivant?'':'opacity:.4'},h('td',{},h('span',{class:'jeton',style:'width:20px;height:20px;font-size:.6rem;background:'+j.couleur},initiales(j)),' '+j.nom),h('td',{},j.district),h('td',{},j.vivant?j.pv+'/'+j.pvMax:'✝'),
+              STATS.map(s=>h('td',{},j.stats[s[0]])),h('td',{},j.pop),h('td',{},j.objets.map(o=>objetNom(S,o)).join(', ')||'—'),h('td',{},al||'—'),h('td',{},ch),
+              h('td',{},j.vivant&&S.phase==='choix'&&h('span',{style:'white-space:nowrap'},h('button',{class:'mini',onclick:()=>cmd('pv',{cible:j.id,d:-1})},'−1'),' ',h('button',{class:'mini',onclick:()=>cmd('pv',{cible:j.id,d:1})},'+1'))));}))),
+      h('p',{class:'petit'},'−1 / +1 PV : coup du sort ou faveur des sponsors, annoncé à tous (minimum 1 PV : le MJ n’achève personne).')));
   }
   rendre();T.envoyer({t:'salut',role:'mj'});
   setInterval(()=>{if(!S)T.envoyer({t:'salut',role:'mj'});},2000);
 }
 
-/* ---------- Faux joueurs : N bots qui jouent par le vrai réseau (pour tester sans copains) ---------- */
+/* ---------- Faux joueurs : N bots qui jouent toutes les phases par le vrai réseau ---------- */
 function bots(){
   const N=Math.max(1,Math.min(9,parseInt(Q.get('n'),10)||5)),RAPIDE=Q.get('rapide')==='1';
   const NOMS=['Marmotte','Yéti','Chamois','Bouquetin','Gypaète','Lagopède','Hermine','Tétras','Isard'];
-  const B=NOMS.slice(0,N).map((nom,i)=>({id:'bot-'+SALLE+'-'+i,nom,manche:-1,dernier:'—'}));
-  const pioche=t=>t[Math.floor(Math.random()*t.length)];
+  const B=NOMS.slice(0,N).map((nom,i)=>({id:'bot-'+SALLE+'-'+i,nom,fait:{},dernier:'—'}));
+  const hasard=t=>t[Math.floor(Math.random()*t.length)];
+  const delai=(min,max)=>RAPIDE?100+Math.random()*400:min+Math.random()*(max-min);
   let S=null;
   const T=transport(SALLE,m=>{if(m&&m.t==='etat'){S=m.S;reagir();}});
+  const env=(b,m)=>T.envoyer(Object.assign({id:b.id},m));
   const moiDe=b=>S&&S.joueurs.find(j=>j.id===b.id);
+  const une=(b,cle,fn,min,max)=>{if(b.fait[cle])return;b.fait[cle]=1;setTimeout(()=>{if(S)fn();},delai(min,max));};
 
-  function decider(b){
-    const moi=moiDe(b),bl=S.bulletin||{},ouvertes=ZONES.map(z=>z.id).filter(z=>!S.fermees.includes(z));
-    let zones=ouvertes.slice();
-    if(bl.type==='avalanche'&&!moi.objets.includes('dva'))zones=zones.filter(z=>z!=='crete'&&z!=='glacier');
-    if(bl.type==='tempete'&&!moi.objets.includes('thermos')&&ouvertes.includes('refuge'))zones=['refuge'];
-    if(bl.type==='largage'&&ouvertes.includes(bl.zone)&&Math.random()<.6)zones=[bl.zone];
-    if(!zones.length)zones=ouvertes;
-    let zone=pioche(zones),cible=null;
-    const r=Math.random(),autres=S.joueurs.filter(j=>j.vivant&&j.id!==b.id);
-    let action=r<.4?'fouiller':r<.6?'cacher':r<.85?'attaquer':'allier';
-    if((action==='attaquer'||action==='allier')&&!autres.length)action='fouiller';
-    if(action==='attaquer'||action==='allier'){
-      cible=pioche(autres);
-      if(ouvertes.includes(cible.zone)&&!(zones.length<ouvertes.length&&!zones.includes(cible.zone)))zone=cible.zone; // on va là où la cible était
+  function decider(j){
+    const acc=accessibles(S,j),bl=S.bulletin||{};
+    const risque=z=>(bl.type==='cata'&&(bl.zones||[]).includes(z)&&!j.objets.includes('anti_cata'))||S.fermeture===z||(bl.type==='betes'&&bl.zone===z&&j.stats.agilite<4);
+    let zones=acc.filter(z=>!risque(z));if(!zones.length)zones=acc;
+    if(bl.type==='global'&&!j.objets.includes('anti_global')){const abri=zones.find(z=>zoneDe(S,z).tags.includes('abri'));if(abri)zones=[abri];}
+    if(bl.type==='largage'&&zones.includes(bl.zone)&&Math.random()<.6)zones=[bl.zone];
+    let zone=hasard(zones),action,cible=null;
+    const agressif=j.stats.force>=4?.45:.3,r=Math.random();
+    if(j.pv<=1&&Math.random()<.6)action=S.manche>=FINALE?'cacher':hasard(['repos','cacher']);
+    else action=r<.35?'fouiller':r<.5?'cacher':r<.5+agressif?'attaquer':(S.manche>=FINALE?'cacher':'repos');
+    if(action==='attaquer'){
+      const proies=S.joueurs.filter(x=>x.vivant&&x.id!==j.id&&!allies(j,x)&&acc.includes(x.zone)&&!risque(x.zone));
+      if(!proies.length)action='fouiller';else{const c=proies.sort((a,b)=>a.pv-b.pv)[0];cible=c.id;zone=c.zone;}
     }
-    return{zone,action,cible:cible?cible.id:null,nomCible:cible?cible.nom:''};
-  }
-  function jouer(b){
-    const moi=moiDe(b);
-    if(!S||S.phase!=='choix'||S.manche!==b.manche||!moi||!moi.vivant||moi.pret)return;
-    const c=decider(b);
-    T.envoyer({t:'choix',id:b.id,choix:{zone:c.zone,action:c.action,cible:c.cible}});
-    b.dernier='manche '+S.manche+' : '+c.action+(c.nomCible?' → '+c.nomCible:'')+' ('+zoneNom(c.zone)+')';
-    rendre();
+    if(action!=='attaquer'&&j.alliance&&Math.random()<.04){const al=S.joueurs.filter(x=>x.vivant&&allies(j,x)&&acc.includes(x.zone));if(al.length){action='attaquer';cible=al[0].id;zone=al[0].zone;}}
+    return{zone,action,cible};
   }
   function reagir(){
     B.forEach(b=>{
-      const moi=moiDe(b);
-      if(S.phase==='lobby'){b.manche=-1;if(!moi)T.envoyer({t:'rejoindre',id:b.id,nom:b.nom});}
-      else if(moi&&moi.vivant&&S.phase==='choix'&&b.manche!==S.manche){
-        b.manche=S.manche;
-        setTimeout(()=>jouer(b),RAPIDE?150+Math.random()*500:2000+Math.random()*9000);
+      const j=moiDe(b);
+      if(S.phase==='lobby'){b.fait={};if(!j)une(b,'rejoindre'+S.v,()=>env(b,{t:'rejoindre',nom:b.nom}),200,1500);return;}
+      if(!j)return;
+      if(S.phase==='defile'){const c=S.joueurs[S.defileIdx];if(c&&c.id!==b.id&&Math.random()<.65)une(b,'app'+c.id,()=>env(b,{t:'applaudir',cible:c.id}),800,5000);else b.fait['app'+(c&&c.id)]=1;}
+      if(!j.vivant){
+        if(S.phase==='choix'&&j.colis>0)une(b,'colis'+S.manche,()=>{if(Math.random()<.5){const v=S.joueurs.filter(x=>x.vivant);if(v.length){const c=hasard(v);env(b,{t:'colis',cible:c.id,type:hasard(COLIS)});b.dernier='colis pour '+c.nom;rendre();}}},3000,15000);
+        return;
       }
+      if(S.phase==='entrainement'&&!j.entrFait)une(b,'entr',()=>{const ks=Object.keys(j.stats),best=ks.sort((x,y)=>j.stats[y]-j.stats[x])[0];env(b,{t:'entrainer',stat:Math.random()<.7?best:hasard(ks),style:Math.random()<.75?'impressionner':'cacher'});},3000,20000);
+      if(S.phase==='interview'&&!j.tonFait)une(b,'ton',()=>env(b,{t:'ton',ton:hasard(Object.keys(TONS))}),3000,18000);
+      // Répondre aux propositions reçues (logique : jamais à quelqu'un qui nous a attaqué)
+      S.props.filter(p=>p.a===b.id).forEach(p=>une(b,'rep'+p.id,()=>{const a=S.joueurs.find(x=>x.id===p.de);const ok=!!a&&!j.ennemis.includes(a.id)&&Math.random()<.45+.05*a.stats.charisme;env(b,{t:'rep',prop:p.id,ok});b.dernier=(ok?'accepte':'refuse')+' l’alliance de '+(a?a.nom:'?');rendre();},1500,8000));
+      // Proposer une alliance de temps en temps
+      if(['entrainement','interview','choix'].includes(S.phase))une(b,'prop'+S.phase+S.manche,()=>{if(Math.random()<.3){const c=S.joueurs.filter(x=>x.vivant&&x.id!==b.id&&!raisonRefusProposition(S,j,x)&&!j.ennemis.includes(x.id));if(c.length){const x=hasard(c);env(b,{t:'prop',a:x.id});b.dernier='propose une alliance à '+x.nom;rendre();}}},2000,15000);
+      if(S.phase==='choix'&&!j.pret)une(b,'choix'+S.manche,()=>{const me=moiDe(b);if(!me||!me.vivant||S.phase!=='choix')return;const c=decider(me);env(b,{t:'choix',choix:c});b.dernier='manche '+S.manche+' : '+c.action+(c.cible?' → '+(S.joueurs.find(x=>x.id===c.cible)||{}).nom:'')+' ('+zoneNom(S,c.zone)+')';rendre();},2500,14000);
     });
     rendre();
   }
   function rendre(){
-    const phases={lobby:'En attente du lancement par l’arène',intro:'Ouverture',choix:'Manche '+(S&&S.manche)+' : les bots choisissent',resolution:'Résolution',fin:'Partie terminée'};
+    if(S)appliquerTheme(S);
     app.replaceChildren(h('div',{class:'page'},
       h('h2',{},'Faux joueurs · salle '+SALLE),
-      h('p',{class:'petit'},S?phases[S.phase]:'Connexion à l’arène… L’écran arène doit être ouvert.'),
-      B.map(b=>{const m=moiDe(b);return h('div',{class:'bloc'},h('strong',{},b.nom),' ',m?h('span',{class:'coeurs'},m.vivant?coeurs(m):'✝'):h('span',{class:'petit'},'pas encore inscrit'),h('div',{class:'petit'},b.dernier));}),
+      h('p',{class:'petit'},S?phaseTxt(S):'Connexion à l’arène… L’écran arène doit être ouvert.'),
+      B.map(b=>{const m=moiDe(b);return h('div',{class:'bloc'},h('strong',{},b.nom),' ',m?h('span',{class:'coeurs'},m.vivant?coeurs(m):'✝'):h('span',{class:'petit'},'pas encore inscrit'),m&&m.district?h('span',{class:'petit'},' · '+m.district):null,h('div',{class:'petit'},b.dernier));}),
       h('p',{class:'petit'},'Garde cet onglet ouvert pendant la partie. Les bots occupent '+N+' places sur '+MAX_JOUEURS+'.')));
   }
   rendre();T.envoyer({t:'salut',role:'bot'});
