@@ -95,7 +95,7 @@ const chanceCache=(S,j)=>Math.min(.92,.3+.1*j.stats.discretion+(aTag(S,j.zone,'c
 
 /* ---------- Joueurs ---------- */
 function etatInitial(salle){return{salle,theme:'massif',phase:'lobby',etape:null,manche:0,joueurs:[],fermees:[],fermeture:null,bulletin:null,fil:[],props:[],alliances:{},colisFile:[],budgetMj:BUDGET_MJ,ordreMorts:[],fin:0,defileIdx:0,applaudi:{},carte:null,fini:false,vainqueur:null,mj:false,seq:0,v:0,pieges:{},indices:[],scenes:{},paires:[],recits:[],recitsPre:[],frappe:false,monde:null,nuit:false,paris:{},canons:{},scoresParis:{}};}
-function nouveauJoueur(id,nom,i){return{id,nom,couleur:COULEURS[i%COULEURS.length],vivant:true,zone:'centre',objets:[],journal:[],kills:0,ennemis:[],alliance:null,pop:0,stats:{force:1,agilite:1,endurance:1,discretion:1,charisme:1},pv:3,pvMax:3,district:'',costume:'',note:null,tons:[],reponses:[],savoirs:[],colis:0,mortManche:0,dest:null,rep:null,cache:false,resultat:null,vus:null,recentes:[],defileTxt:'',gong:null,piegeTxt:'',archetype:null,trait:null,specialite:'',faim:6,soif:6,secrets:[],chanceUsee:false};}
+function nouveauJoueur(id,nom,i){return{id,nom,couleur:COULEURS[i%COULEURS.length],vivant:true,zone:'centre',objets:[],journal:[],kills:0,ennemis:[],alliance:null,pop:0,stats:{force:1,agilite:1,endurance:1,discretion:1,charisme:1},pv:3,pvMax:3,district:'',costume:'',note:null,tons:[],reponses:[],savoirs:[],colis:0,mortManche:0,dest:null,rep:null,cache:false,resultat:null,vus:null,recentes:[],defileTxt:'',gong:null,piegeTxt:'',archetype:null,trait:null,binome:null,specialite:'',faim:6,soif:6,secrets:[],chanceUsee:false};}
 function ajouterJoueur(S,id,nom){
   nom=String(nom||'').trim().slice(0,16);
   if(!id||!nom)return false;
@@ -113,20 +113,23 @@ function changerStat(S,j,k,d,raison){
 }
 function moisson(S,r){
   const T=th(S),dist=melange(r,T.districts),cos=melange(r,T.costumes);
+  /* Deux tributs par district : on mélange tout le monde (joueurs et bots) puis on forme les paires */
+  S.joueurs=melange(r,S.joueurs);
   S.joueurs.forEach((j,i)=>{
     const arch=pioche(r,ARCHETYPES),s=Object.assign({},arch.stats),k=Object.keys(s);
     for(let n=0;n<2;n++){const c=pioche(r,k);s[c]=Math.max(1,Math.min(8,s[c]+(r()<.5?-1:1)));}
-    const trait=pioche(r,TRAITS),district=dist[i%dist.length],spe=(T.specialites||{})[district];
+    const trait=pioche(r,TRAITS),district=dist[Math.floor(i/2)%dist.length],spe=(T.specialites||{})[district];
     Object.assign(j,nouveauJoueur(j.id,j.nom,i),{stats:s,district,costume:cos[i%cos.length],archetype:arch.id,trait:trait.id,specialite:spe?spe.txt:''});
     if(spe&&spe.stat)j.stats[spe.stat]=Math.min(STAT_MAX,j.stats[spe.stat]+1);
     if(spe&&spe.savoir)j.savoirs.push(spe.savoir);
     j.pop=j.stats.charisme;j.pvMax=pvMaxDe(j);j.pv=j.pvMax;
   });
+  S.joueurs.forEach((j,i)=>{const b=S.joueurs[i^1];j.binome=b?b.id:null;});
   if(!S.monde||S.monde.theme!==T.id)S.monde=genererMonde(T.id,r);
   S.phase='moisson';
   return[{ico:'🎟️',titre:'La Moisson',texte:S.joueurs.length+' noms tirés au sort pour '+T.titre+'.',duree:4500}]
     .concat(S.joueurs.map(j=>{const a=ARCHETYPES.find(x=>x.id===j.archetype),t=TRAITS.find(x=>x.id===j.trait);
-      return{ico:'🎟️',titre:j.nom+' — '+a.nom,texte:T.district+' : '+j.district+'.   '+STATS.map(s=>s[1]+' '+j.stats[s[0]]).join('   ')+'   ·   Trait : '+t.nom,duree:4600};}));
+      return{ico:'🎟️',titre:j.nom+' — '+a.nom,texte:T.district+' : '+j.district+(j.binome?' (avec '+S.joueurs.find(x=>x.id===j.binome).nom+')':'')+'.   '+STATS.map(s=>s[1]+' '+j.stats[s[0]]).join('   ')+'   ·   Trait : '+t.nom,duree:4600};}));
 }
 
 /* ---------- Scènes : instanciation ---------- */

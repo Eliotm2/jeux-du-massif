@@ -299,6 +299,7 @@ function fiche(S,j,ouverte){
       STATS.map(([k,ico,nom])=>h('div',{class:'stat'},h('span',{},ico),h('span',{},nom),h('div',{class:'barre-stat'},h('i',{style:'width:'+(j.stats[k]/9*100)+'%'})),h('b',{},j.stats[k]))),
       h('div',{class:'petit'},'PV '+j.pv+'/'+j.pvMax+' · Popularité '+j.pop+(j.note?' · Note des juges '+j.note+'/12':'')+' · Éliminations '+j.kills),
       j.archetype?h('div',{class:'petit'},'🎭 '+nomArch(j)+(traitDe(j)?' · Trait « '+traitDe(j).nom+' » : '+traitDe(j).desc:'')):null,
+      j.binome&&S.joueurs?h('div',{class:'petit'},'👥 Binôme de '+j.district+' : '+((S.joueurs.find(x=>x.id===j.binome)||{}).nom||'?')):null,
       j.specialite?h('div',{class:'petit'},'🏔️ Spécialité de '+j.district+' : '+j.specialite):null,
       j.faim!=null?h('div',{class:'petit'+(j.faim<=1||j.soif<=1?' alerte':'')},'🍖 Faim '+j.faim+'/6 · 💧 Soif '+j.soif+'/6'+(j.soif<=1?' : bois vite (lieu 💧) !':j.faim<=1?' : mange vite !':'')):null,
       j.secrets&&j.secrets.length?h('div',{class:'petit'},'🗝️ Lieux secrets connus : '+j.secrets.length):null,
@@ -468,6 +469,7 @@ async function arene(){
   const lancer=theme=>{
     if(S.phase!=='lobby'||S.joueurs.length<2)return;
     if(THEMES[theme])S.theme=theme;appliquerTheme(S);
+    if(S.joueurs.length%2)ajouterBot(true);
     const cartes=moisson(S,r);cartes[0].son=sonVent;
     S.joueurs.forEach(j=>{if(String(j.id).startsWith('bot-'))j.bot=true;});
     publier();enCine=true;jouer(cartes,()=>{enCine=false;etape('appel');},surCarte);
@@ -513,7 +515,7 @@ async function arene(){
     majSalle(true);publier();
   };
   const NOMS_BOTS=['Marmotte','Yéti','Chamois','Bouquetin','Gypaète','Lagopède','Hermine','Tétras','Isard','Lynx'];
-  const ajouterBot=()=>{const nom=NOMS_BOTS.find(n=>!S.joueurs.some(j=>j.nom===n));if(!nom)return;const id='bot-'+Math.random().toString(36).slice(2,8);if(ajouterJoueur(S,id,nom)){S.joueurs.find(j=>j.id===id).bot=true;publier();}};
+  const ajouterBot=silence=>{let nom=NOMS_BOTS.find(n=>!S.joueurs.some(j=>j.nom===n));for(let k=1;!nom;k++)if(!S.joueurs.some(j=>j.nom==='Bot '+k))nom='Bot '+k;const id='bot-'+Math.random().toString(36).slice(2,8);if(ajouterJoueur(S,id,nom)){S.joueurs.find(j=>j.id===id).bot=true;if(silence!==true)publier();}};
   const retirer=id=>{if(S.phase!=='lobby')return;S.joueurs=S.joueurs.filter(j=>j.id!==id);info(id,'L’hôte t’a retiré de la salle.');publier();};
 
   /* Bots : joués directement par l'arène, sans réseau */
@@ -644,7 +646,7 @@ async function arene(){
             h('button',{class:S.mjMode==='auto'?'sel':'',onclick:()=>changerMJ('auto')},'Automatique'),
             humains.length?h('select',{'data-garde':'1',onchange:e=>{if(e.target.value)changerMJ('joueur',e.target.value);e.target.blur();}},h('option',{value:''},S.mjMode==='joueur'?'Joueur nommé ✔':'Nommer un joueur…'),humains.map(j=>h('option',{value:j.id},j.nom))):null),
           h('div',{class:'petit'},S.mjMode==='admin'?'C’est toi : ouvre le pupitre MJ depuis l’espace admin.':S.mjMode==='auto'?'Le jeu relance l’action tout seul (événements, colis). La vraie IA Claude viendra plus tard.':'Un joueur nommé est MJ : il ouvre le pupitre depuis son téléphone et ne joue pas.')),
-        h('div',{class:'bloc colonne',style:'gap:8px'},h('h3',{},'🤖 Bots (pour compléter ou tester)'),h('div',{class:'ligne'},h('button',{onclick:ajouterBot},'+1 bot'),h('button',{onclick:()=>{for(let i=0;i<3;i++)ajouterBot();}},'+3 bots'))),
+        h('div',{class:'bloc colonne',style:'gap:8px'},h('h3',{},'🤖 Bots (pour compléter ou tester)'),h('div',{class:'petit'},'Deux tributs par '+th(S).district.toLowerCase()+', tirés au hasard parmi joueurs et bots. Nombre impair au lancement : un bot complète. '+S.joueurs.length+' tribut(s) → '+Math.ceil(S.joueurs.length/2)+' '+th(S).district.toLowerCase()+'(s).'),h('div',{class:'ligne'},h('button',{onclick:ajouterBot},'+1 bot'),h('button',{onclick:()=>{for(let i=0;i<3;i++)ajouterBot();}},'+3 bots'))),
         carteMonde(S),h('div',{class:'ligne'},legendeCarte(),h('button',{class:'mini',onclick:()=>{S.monde=genererMonde(S.theme,r);publier();}},'🎲 Nouvelle carte')),
         h('button',{class:'primaire',disabled:S.joueurs.length<2,onclick:()=>lancer(S.theme)},'Lancer la Moisson ('+S.joueurs.length+' tributs)'));
     }
