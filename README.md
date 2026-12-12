@@ -2,14 +2,12 @@
 
 Jeu de survie entre copains, a jouer en direct (stream Discord). Deux univers au choix : **Les Jeux du Massif** (station de ski) ou **Les Hunger Games** (arene classique).
 
-## Deroulement (30 a 45 min)
+## Deroulement (30 a 45 min), inspire de Dernier Canon
 1. **Moisson** : chaque tribut recoit une station/un district et une fiche aleatoire (force, agilite, endurance, discretion, charisme).
-2. **Defile** : le public applaudit depuis son telephone (popularite).
-3. **Entrainement** : +1 dans une caracteristique, note des Juges (ou cacher son jeu).
-4. **Interview** : choix du ton (humble, arrogant, touchant, drole, mysterieux).
-5. **Arene** : chaque manche, en secret, une zone voisine et une action (fouiller, se cacher, attaquer, se reposer). Alliances proposees puis acceptees ou refusees, trahisons, colis des sponsors (elimines, MJ, popularite). Les zones ferment a partir de la manche 5, finale a la manche 11.
-
-Les caracteristiques evoluent selon les actions (elimination, esquive, cachette reussie, trahison...).
+2. **Avant l'arene, en scenes a choix sur le telephone** : l'Appel, le Defile (puis applaudissements du public), deux jours d'entrainement (caracteristiques et savoirs), l'evaluation par les juges, l'interview (rester coherent pour les sponsors). Alliances proposees a distance, acceptees ou refusees.
+3. **Arene** : une carte globale de 14 lieux en 4 secteurs. Chaque manche : choisir ou aller (lieu voisin), puis vivre une scene racontee (lieu, evenement, ou rencontre si un autre tribut est au meme endroit : main tendue, attaque, fuite, cachette ; avec un allie : faire equipe, veiller, trahir).
+4. **Brouillard** : chacun ne voit que sa position, ses allies et ce qu'il repere. Le stream montre la carte, les evenements et les morts. Le MJ voit tout.
+5. Les lieux ferment un a un a partir de la manche 5 ; finale a la manche 11 (tout le monde au centre). Les elimines deviennent sponsors.
 
 ## Roles (meme code de salle pour tous)
 - `?salle=CODE&role=arene` : ecran a streamer, c'est lui qui fait tourner la partie.
@@ -19,5 +17,6 @@ Les caracteristiques evoluent selon les actions (elimination, esquive, cachette 
 - `&local=1` : test entre onglets d'un meme navigateur, sans reseau.
 
 ## Fichiers
+- `contenu.js` : univers, cartes, scenes (tous les textes).
 - `moteur.js` : regles du jeu, sans dependance au navigateur (testable sous Node).
 - `index.html` : les ecrans. Synchronisation par Supabase Realtime (Broadcast).
